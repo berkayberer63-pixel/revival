@@ -1944,6 +1944,7 @@
   // =========================================================================
   const embViewState = {
     search: "",
+    yearFilter: "ALL",
     regions: new Set(),
     globalStars: 5,
     cardStates: new Map() // team -> { mode: "yearly"|"all", year: number, stars: number }
@@ -1997,9 +1998,7 @@
 
     if (yearEl) {
       const years = [...new Set(EMBLEMS.filter((e) => e.year > 0).map((e) => e.year))].sort((a, b) => b - a);
-      const hasAll = EMBLEMS.some((e) => !e.year || e.year === 0);
-      let opts = `<option value="">Tüm Yıllar</option>`;
-      if (hasAll) opts += `<option value="ALL">ALL (Tüm Yıllar)</option>`;
+      let opts = `<option value="ALL">ALL (Tüm Yıllar)</option>`;
       opts += years.map((y) => `<option value="${y}">${y}</option>`).join("");
       yearEl.innerHTML = opts;
       yearEl.addEventListener("change", () => {
