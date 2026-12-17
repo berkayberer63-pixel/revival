@@ -367,6 +367,7 @@
   }
 
   // Amblemin oyuncuya etki oranı:
+  //  - Mythic kartlar: her takımdan/amblemden tam bonus
   //  - Farklı bölge: 0
   //  - Aynı takım + aynı yıl: tam
   //  - Aynı takım + farklı yıl: yarım (yukarı yuvarla)
@@ -375,6 +376,7 @@
   function getEmblemMode(p) {
     const e = state.emblem;
     if (!e) return "none";
+    if (p.grade === "Mythic") return "full";
     if (p.league !== e.league) return "none";
     const isAll = e.year === 0 || e.year === "ALL";
     if (p.team === e.team) return (isAll || p.year === e.year) ? "full" : "half";
@@ -406,7 +408,7 @@
   }
 
   function getMaxLevelForGrade(grade) {
-    if (grade === "Gold" || grade === "Master") return 25;
+    if (grade === "Gold" || grade === "Master" || grade === "Mythic") return 25;
     if (grade === "Elite") return 20;
     return 15;
   }
@@ -828,7 +830,8 @@
     let emblemTxt = "Yok";
     if (state.emblem) {
       const modeTxt = { full: "Tam bonus", half: "Yarım bonus", none: "Etkisiz" }[detEff.emblemMode];
-      emblemTxt = `${state.emblem.team} ${state.emblem.year} ${state.emblem.stars}★ — ${modeTxt}`;
+      const yrTxt = state.emblem.year === 0 ? "ALL" : state.emblem.year;
+      emblemTxt = `${state.emblem.team} ${yrTxt} ${state.emblem.stars}★ — ${modeTxt}`;
     }
     const weatherTxt = WEATHER_LABELS[p.weather] || p.weather;
     const isGk = p.pos === "GK" || p.role === "KL";
@@ -1716,13 +1719,13 @@
       const isAll = emb.year === 0;
       const rulesHtml = isAll
         ? `
-          <div><strong>Tam bonus:</strong> ${teamLabel(emb.team)} tüm yıl (ALL) oyuncuları</div>
+          <div><strong>Tam bonus:</strong> ${teamLabel(emb.team)} tüm yıl (ALL) oyuncuları ve tüm Mythic kartlar (takım, yıl ve bölge fark etmeksizin)</div>
           <div><strong>Yarım bonus (yukarı yuvarlanır):</strong> ${emb.league} bölgesindeki diğer takımların tüm oyuncuları</div>
-          <div><strong>Etkisiz:</strong> ${emb.league} dışındaki tüm oyuncular</div>`
+          <div><strong>Etkisiz:</strong> ${emb.league} dışındaki tüm oyuncular (Mythic kartlar hariç)</div>`
         : `
-          <div><strong>Tam bonus:</strong> ${teamLabel(emb.team)} ${emb.year} oyuncuları</div>
+          <div><strong>Tam bonus:</strong> ${teamLabel(emb.team)} ${emb.year} oyuncuları ve tüm Mythic kartlar (takım, yıl ve bölge fark etmeksizin)</div>
           <div><strong>Yarım bonus (yukarı yuvarlanır):</strong> ${teamLabel(emb.team)} farklı yıl oyuncuları ve ${emb.league} bölgesindeki diğer takımların ${emb.year} oyuncuları</div>
-          <div><strong>Etkisiz:</strong> ${emb.league} dışındaki tüm oyuncular ve bölgedeki diğer takımların farklı yıl oyuncuları</div>`;
+          <div><strong>Etkisiz:</strong> ${emb.league} dışındaki tüm oyuncular ve bölgedeki diğer takımların farklı yıl oyuncuları (Mythic kartlar hariç)</div>`;
 
       emblemPreview.innerHTML = `
         <div class="emb-eff-list">${rows}</div>
@@ -1944,7 +1947,6 @@
   // =========================================================================
   const embViewState = {
     search: "",
-    yearFilter: "ALL",
     regions: new Set(),
     globalStars: 5,
     cardStates: new Map() // team -> { mode: "yearly"|"all", year: number, stars: number }
@@ -1998,7 +2000,9 @@
 
     if (yearEl) {
       const years = [...new Set(EMBLEMS.filter((e) => e.year > 0).map((e) => e.year))].sort((a, b) => b - a);
-      let opts = `<option value="ALL">ALL (Tüm Yıllar)</option>`;
+      const hasAll = EMBLEMS.some((e) => !e.year || e.year === 0);
+      let opts = `<option value="">Tüm Yıllar</option>`;
+      if (hasAll) opts += `<option value="ALL">ALL (Tüm Yıllar)</option>`;
       opts += years.map((y) => `<option value="${y}">${y}</option>`).join("");
       yearEl.innerHTML = opts;
       yearEl.addEventListener("change", () => {
@@ -2433,6 +2437,7 @@
   }
 
   function getPackYearLabel(pk) {
+    if (pk.yearLabel) return pk.yearLabel;
     const yc = (pk.yearCond || "").trim();
     if (!yc || yc === "-") return "Tüm Yıllar";
     const parts = yc.split(";").map((x) => Number(x));
@@ -2451,14 +2456,37 @@
   }
 
   function getPackOddsRows(pk) {
+    const knownOdds = pk.knownOdds || {};
     const hasAny =
       (pk.probLegend && pk.probLegend !== "-") ||
       (pk.probElite && pk.probElite !== "-") ||
       (pk.probRare && pk.probRare !== "-") ||
       (pk.probSpecial && pk.probSpecial !== "-") ||
-      (pk.probNormal && pk.probNormal !== "-");
+      (pk.probNormal && pk.probNormal !== "-") ||
+      Object.keys(knownOdds).some((key) => parsePackDirectProb(knownOdds[key]) !== null) ||
+      parsePackDirectProb(pk.probMythic) !== null;
 
     if (!hasAny) {
+      if (Array.isArray(pk.gradePool) && pk.gradePool.length) {
+        const grades = {
+          Mythic: ["Mythic", "#22d3ee"],
+          Gold: ["Süper / Efsane", "#eab308"],
+          Elite: ["Uzman", "#a855f7"],
+          Rare: ["Ender", "#ef4444"],
+          Special: ["Özel", "#f97316"],
+          Normal: ["Normal", "#64748b"]
+        };
+        return pk.gradePool
+          .filter((key) => grades[key])
+          .map((key) => ({
+            key,
+            label: grades[key][0],
+            pct: null,
+            text: "Oran belirtilmemiş",
+            color: grades[key][1]
+          }));
+      }
+      if (pk.contentsNote) return [];
       return [
         { key: "Mythic", label: "Mythic", pct: null, text: pk.probMythic === "Var" ? "Mevcut" : "—", color: "#22d3ee" },
         { key: "Gold", label: "Süper / Efsane", pct: null, text: "—", color: "#eab308" },
@@ -2469,11 +2497,14 @@
       ];
     }
 
-    const leg = parsePackHighProb(pk.probLegend) || 0;
-    const eli = parsePackHighProb(pk.probElite) || 0;
-    const rarRaw = parsePackDirectProb(pk.probRare);
-    const speRaw = parsePackDirectProb(pk.probSpecial);
-    const norRaw = parsePackDirectProb(pk.probNormal);
+    const leg = parsePackHighProb(pk.probLegend) || parsePackDirectProb(knownOdds.Gold) || 0;
+    const eli = parsePackHighProb(pk.probElite) || parsePackDirectProb(knownOdds.Elite) || 0;
+    const rarValue = parsePackDirectProb(pk.probRare);
+    const speValue = parsePackDirectProb(pk.probSpecial);
+    const norValue = parsePackDirectProb(pk.probNormal);
+    const rarRaw = rarValue !== null ? rarValue : parsePackDirectProb(knownOdds.Rare);
+    const speRaw = speValue !== null ? speValue : parsePackDirectProb(knownOdds.Special);
+    const norRaw = norValue !== null ? norValue : parsePackDirectProb(knownOdds.Normal);
 
     let rar = 0;
     let spe = 0;
@@ -2499,12 +2530,13 @@
       }
     }
 
-    const mytRaw = parsePackDirectProb(pk.probMythic);
+    const mytValue = parsePackDirectProb(pk.probMythic);
+    const mytRaw = mytValue !== null ? mytValue : parsePackDirectProb(knownOdds.Mythic);
 
     return [
       { key: "Gold", label: "Süper / Efsane", pct: leg, text: fmtPct(leg), color: "#eab308" },
       { key: "Elite", label: "Uzman", pct: eli, text: fmtPct(eli), color: "#a855f7" },
-      { key: "Mythic", label: "Mythic", pct: mytRaw, text: pk.probMythic === "Var" ? "Mevcut" : (mytRaw !== null ? fmtPct(mytRaw) : "—"), color: "#22d3ee" },
+    { key: "Mythic", label: "Mythic", pct: mytRaw, text: mytRaw !== null ? fmtPct(mytRaw) : (pk.probMythic === "Var" ? "Mevcut" : "—"), color: "#22d3ee" },
       { key: "Rare", label: "Ender", pct: rar, text: fmtPct(rar), color: "#ef4444" },
       { key: "Special", label: "Özel", pct: spe, text: fmtPct(spe), color: "#f97316" },
       { key: "Normal", label: "Normal", pct: nor, text: fmtPct(nor), color: "#64748b" }
@@ -2522,8 +2554,9 @@
     const oddsRows = getPackOddsRows(pk);
 
     let yearOddsHtml = "";
-    if (pk.yearOdds && pk.yearOdds !== "-") {
-      const items = pk.yearOdds.split(";").map((s) => s.trim()).filter(Boolean).map((entry) => {
+    const yearOdds = pk.knownYearOdds || pk.yearOdds;
+    if (yearOdds && yearOdds !== "-") {
+      const items = yearOdds.split(";").map((s) => s.trim()).filter(Boolean).map((entry) => {
         const [yr, pct] = entry.split(":");
         return `<span class="pk-yr-chip"><strong>${yr} Sezonu:</strong> %${pct} çıkma şansı</span>`;
       }).join("");
@@ -2560,6 +2593,13 @@
         </div>
       `;
     }).join("");
+    const oddsSectionHtml = oddsRows.length ? `
+      <div class="pk-modal-section">
+        <div class="pk-sec-title">Kart Çıkma Oranları (Enderlik Dağılımı)</div>
+        <div class="pk-odds-list">${barsHtml}</div>
+        ${pk.oddsNote ? `<div class="pk-cond-grid"><div>${pk.oddsNote}</div></div>` : ""}
+      </div>
+    ` : "";
 
     body.innerHTML = `
       <div class="pk-modal-hero">
@@ -2582,10 +2622,8 @@
         </div>
       </div>
       ${yearOddsHtml}
-      <div class="pk-modal-section">
-        <div class="pk-sec-title">Kart Çıkma Oranları (Enderlik Dağılımı)</div>
-        <div class="pk-odds-list">${barsHtml}</div>
-      </div>
+      ${oddsSectionHtml}
+      ${pk.contentsNote ? `<div class="pk-modal-section"><div class="pk-sec-title">Paket İçeriği</div><div class="pk-cond-grid"><div>${pk.contentsNote}</div></div></div>` : ""}
       <div class="pk-modal-section">
         <div class="pk-sec-title">Paket Koşulları</div>
         <div class="pk-cond-grid">
@@ -2657,7 +2695,7 @@
       if (packViewState.uiOnly && pk.uiVisible !== "O") return false;
       if (packViewState.pay !== "all" && pk.pay !== packViewState.pay) return false;
       if (packViewState.season === "2027") {
-        if (!(pk.yearCond || "").includes("2027") && !(pk.yearOdds || "").includes("2027")) return false;
+        if (!(pk.yearCond || "").includes("2027") && !(pk.yearOdds || "").includes("2027") && !(pk.knownYearOdds || "").includes("2027")) return false;
       } else if (packViewState.season === "2016") {
         if (!(pk.yearCond || "").includes("2016")) return false;
       }
@@ -2685,15 +2723,24 @@
       const quickOdds = [];
       for (const row of oddsRows) {
         if (row.pct !== null && row.pct > 0) {
-          const cls = row.key === "Gold" ? "pk-o-leg" : row.key === "Elite" ? "pk-o-eli" : row.key === "Rare" ? "pk-o-rar" : row.key === "Special" ? "pk-o-spe" : "";
+          const cls = row.key === "Gold" ? "pk-o-leg" : row.key === "Elite" ? "pk-o-eli" : row.key === "Rare" ? "pk-o-rar" : row.key === "Special" ? "pk-o-spe" : row.key === "Mythic" ? "pk-o-2027" : "";
           if (cls) quickOdds.push(`<span class="pk-mini-odd ${cls}">${row.label.split(" ")[0]} ${fmtPct(row.pct)}</span>`);
         }
       }
-      if (pk.probMythic === "Var") {
+      if (pk.probMythic === "Var" && !quickOdds.some((odd) => odd.includes("Mythic"))) {
         quickOdds.push(`<span class="pk-mini-odd pk-o-2027">Mythic</span>`);
       }
-      if (pk.yearOdds && pk.yearOdds.includes("2027")) {
-        const m = pk.yearOdds.match(/2027:([0-9.]+)/);
+      if (!quickOdds.length && Array.isArray(pk.gradePool) && pk.gradePool.length) {
+        const gradeLabels = { Normal: "Normal", Special: "Özel", Rare: "Ender" };
+        const labels = pk.gradePool.map((grade) => gradeLabels[grade]).filter(Boolean);
+        if (labels.length) quickOdds.push(`<span class="pk-mini-odd">${labels.join(" / ")} · oran yok</span>`);
+      }
+      if (!quickOdds.length && pk.contentsNote) {
+        quickOdds.push(`<span class="pk-mini-odd">Ekipman içeriği</span>`);
+      }
+      const yearOdds = pk.knownYearOdds || pk.yearOdds || "";
+      if (yearOdds.includes("2027")) {
+        const m = yearOdds.match(/2027:([0-9.]+)/);
         if (m) quickOdds.push(`<span class="pk-mini-odd pk-o-2027">2027 %${m[1]}</span>`);
       }
 
@@ -2735,12 +2782,12 @@
       name: "Efsane Küme",
       accent: "#eab308",
       rows: [
-        { type: "Düşme", gold: "90.000 Altın", items: [{ name: "Gelişmiş Milli Takım Paketi (1)", packId: "NCP30001" }] },
-        { type: "Kalma", gold: "105.000 Altın", items: [{ name: "100 Goley Parası" }] },
-        { type: "Yükselme", gold: "100.000 Altın", items: [{ name: "Ender Oyuncu Paketi (1)", packId: "RAR00300" }] },
-        { type: "Şampiyonluk", gold: "120.000 Altın", items: [{ name: "Ender Oyuncu Paketi (1) x2", packId: "RAR00300" }] },
-        { type: "En Yüksek Küme", gold: "1.000.000 Altın", items: [{ name: "Sezon İçi En Yüksek Küme Bonusu" }] },
-        { type: "Sezon Sonu Final", gold: "—", items: [{ name: "Uzman Oyuncu Paketi (1)", packId: "ELI00400" }] }
+        { type: "Düşme", gold: "90.000 Altın", items: [{ name: "Milli yüksek dereceli paket" }] },
+        { type: "Kalma", gold: "105.000 Altın", items: [{ name: "100 Ball" }] },
+        { type: "Yükselme", gold: "100.000 Altın", items: [{ name: "Ender oyuncu paketi" }] },
+        { type: "Şampiyonluk", gold: "120.000 Altın", items: [{ name: "2× Ender oyuncu paketi" }] },
+        { type: "En Yüksek Küme", gold: "1.000.000 Altın", items: [] },
+        { type: "Final sezonu", gold: "—", items: [{ name: "Uzman oyuncu paketi (2027 dahil bütün yıllar)" }] }
       ]
     },
     {
@@ -2748,12 +2795,12 @@
       name: "Süper Küme",
       accent: "#94a3b8",
       rows: [
-        { type: "Düşme", gold: "37.500 Altın", items: [{ name: "%30 Hızlı TP ve Altın" }] },
-        { type: "Kalma", gold: "52.500 Altın", items: [{ name: "Özel Forvet Paketi (10)", packId: "PFW20010" }] },
-        { type: "Yükselme", gold: "60.000 Altın", items: [{ name: "Şanslı Para Paketi (1)" }] },
-        { type: "Şampiyonluk", gold: "67.500 Altın", items: [{ name: "Şanslı Kart Paketi" }] },
-        { type: "En Yüksek Küme", gold: "200.000 Altın", items: [{ name: "Sezon İçi En Yüksek Küme Bonusu" }] },
-        { type: "Sezon Sonu Final", gold: "—", items: [{ name: "Ender Oyuncu Paketi (1) x2", packId: "RAR00300" }, { name: "Gelişmiş İspanya Ligi Paketi (1)", packId: "LGP50001" }] }
+        { type: "Düşme", gold: "37.500 Altın", items: [{ name: "Çoklu booster %30" }] },
+        { type: "Kalma", gold: "52.500 Altın", items: [{ name: "Özel+ forvet paketi (10)" }] },
+        { type: "Yükselme", gold: "60.000 Altın", items: [{ name: "Şanslı altın paketi" }] },
+        { type: "Şampiyonluk", gold: "67.500 Altın", items: [{ name: "Şanslı kart paketi" }] },
+        { type: "En Yüksek Küme", gold: "200.000 Altın", items: [] },
+        { type: "Final sezonu", gold: "—", items: [{ name: "2× Ender oyuncu paketi" }, { name: "Muhtemelen + İspanya ligi paketi" }] }
       ]
     },
     {
@@ -2761,12 +2808,12 @@
       name: "Uzman Küme",
       accent: "#a855f7",
       rows: [
-        { type: "Düşme", gold: "22.500 Altın", items: [{ name: "İyileştirme Paketi (10)", packId: "ICP10110" }] },
-        { type: "Kalma", gold: "37.500 Altın", items: [{ name: "Ekipman Paketi (3)", packId: "ACP10103" }] },
-        { type: "Yükselme", gold: "52.500 Altın", items: [{ name: "Gelişmiş Milli Takım Paketi (1)", packId: "NCP30001" }] },
-        { type: "Şampiyonluk", gold: "75.000 Altın", items: [{ name: "Rastgele Ender Kart (1)", packId: "RAR00300" }, { name: "G.Avrupa Ligi Özel Paketi (10)", packId: "TCP30010" }] },
-        { type: "En Yüksek Küme", gold: "100.000 Altın", items: [{ name: "Sezon İçi En Yüksek Küme Bonusu" }] },
-        { type: "Sezon Sonu Final", gold: "—", items: [{ name: "Ender Oyuncu Paketi (1)", packId: "RAR00300" }, { name: "Gelişmiş İngiltere Ligi Paketi (1)", packId: "LGP60001" }] }
+        { type: "Düşme", gold: "22.500 Altın", items: [{ name: "Kondisyon paketi (10)" }] },
+        { type: "Kalma", gold: "37.500 Altın", items: [{ name: "Aksesuar paketi (3)" }] },
+        { type: "Yükselme", gold: "52.500 Altın", items: [{ name: "Milli yüksek dereceli paket" }] },
+        { type: "Şampiyonluk", gold: "75.000 Altın", items: [{ name: "Ender kart" }, { name: "Güney Avrupa Özel+ (10)" }] },
+        { type: "En Yüksek Küme", gold: "100.000 Altın", items: [] },
+        { type: "Final sezonu", gold: "—", items: [{ name: "Ender oyuncu paketi" }, { name: "Muhtemelen + İngiltere ligi paketi" }] }
       ]
     },
     {
@@ -2775,11 +2822,11 @@
       accent: "#ef4444",
       rows: [
         { type: "Düşme", gold: "15.000 Altın", items: [{ name: "Özel Amblem Paketi (10)", packId: "ESC00010" }] },
-        { type: "Kalma", gold: "22.500 Altın", items: [{ name: "Özel Forvet Paketi (5)", packId: "PFW20005" }] },
-        { type: "Yükselme", gold: "37.500 Altın", items: [{ name: "G.Avrupa Ligi Özel Paketi (10)", packId: "TCP30010" }] },
-        { type: "Şampiyonluk", gold: "67.500 Altın", items: [{ name: "Rastgele Ender Kart (1)", packId: "RAR00300" }, { name: "Özel Türkiye Ligi Paketi (10)", packId: "TRP20010" }] },
-        { type: "En Yüksek Küme", gold: "80.000 Altın", items: [{ name: "Sezon İçi En Yüksek Küme Bonusu" }] },
-        { type: "Sezon Sonu Final", gold: "—", items: [{ name: "G.Avrupa Ligi Özel Paketi (10)", packId: "TCP30010" }, { name: "Türkiye Ligi Paketi (10)", packId: "TRP10010" }, { name: "K.Avrupa Ligi Özel Paketi (10)", packId: "TCP20010" }] }
+        { type: "Kalma", gold: "22.500 Altın", items: [{ name: "Özel+ forvet paketi (5)" }] },
+        { type: "Yükselme", gold: "37.500 Altın", items: [{ name: "Güney Avrupa Özel+ (10)" }] },
+        { type: "Şampiyonluk", gold: "67.500 Altın", items: [{ name: "Ender kart" }, { name: "Türkiye Özel+ (10)" }] },
+        { type: "En Yüksek Küme", gold: "80.000 Altın", items: [] },
+        { type: "Final sezonu", gold: "—", items: [{ name: "Güney Avrupa Özel+ (10)" }, { name: "Muhtemelen + Türkiye ve Kuzey Avrupa paketleri" }] }
       ]
     },
     {
@@ -2787,12 +2834,12 @@
       name: "Özel Küme",
       accent: "#f97316",
       rows: [
-        { type: "Düşme", gold: "7.500 Altın", items: [{ name: "%30 Hızlı Altın (10)" }] },
-        { type: "Kalma", gold: "15.000 Altın", items: [{ name: "%30 Hızlı TP ve Altın" }] },
-        { type: "Yükselme", gold: "30.000 Altın", items: [{ name: "Altın Paketi (5)" }] },
-        { type: "Şampiyonluk", gold: "60.000 Altın", items: [{ name: "Rastgele Ender Kart (1)", packId: "RAR00300" }, { name: "Altın Paketi (10)" }] },
-        { type: "En Yüksek Küme", gold: "70.000 Altın", items: [{ name: "Sezon İçi En Yüksek Küme Bonusu" }] },
-        { type: "Sezon Sonu Final", gold: "—", items: [{ name: "G.Avrupa Ligi Özel Paketi (10)", packId: "TCP30010" }, { name: "Türkiye Ligi Paketi (10)", packId: "TRP10010" }] }
+        { type: "Düşme", gold: "7.500 Altın", items: [{ name: "Altın booster %30" }] },
+        { type: "Kalma", gold: "15.000 Altın", items: [{ name: "Çoklu booster %30" }] },
+        { type: "Yükselme", gold: "30.000 Altın", items: [{ name: "Rastgele altın paketi (5)" }] },
+        { type: "Şampiyonluk", gold: "60.000 Altın", items: [{ name: "Ender kart" }, { name: "Rastgele altın paketi (10)" }] },
+        { type: "En Yüksek Küme", gold: "70.000 Altın", items: [] },
+        { type: "Final sezonu", gold: "—", items: [{ name: "Güney Avrupa Özel+ (10)" }, { name: "Muhtemelen + Türkiye paketi (10)" }] }
       ]
     },
     {
@@ -2800,14 +2847,21 @@
       name: "Normal Küme",
       accent: "#64748b",
       rows: [
-        { type: "Düşme", gold: "4.500 Altın", items: [{ name: "Tam Paket (5)", packId: "TCP00081" }] },
-        { type: "Kalma", gold: "7.500 Altın", items: [{ name: "Tam Paket (10)", packId: "TCP00011" }] },
-        { type: "Yükselme", gold: "15.000 Altın", items: [{ name: "Tam Paket (20)", packId: "TCP00021" }] },
-        { type: "Şampiyonluk", gold: "45.000 Altın", items: [{ name: "K.Avrupa Ligi Özel Paketi (10)", packId: "TCP20010" }] },
-        { type: "En Yüksek Küme", gold: "50.000 Altın", items: [{ name: "Sezon İçi En Yüksek Küme Bonusu" }] },
-        { type: "Sezon Sonu Final", gold: "—", items: [{ name: "Özel Türkiye Ligi Paketi (10)", packId: "TRP20010" }] }
+        { type: "Düşme", gold: "4.500 Altın", items: [{ name: "Entegre paket (5)" }] },
+        { type: "Kalma", gold: "7.500 Altın", items: [{ name: "Entegre paket (10)" }] },
+        { type: "Yükselme", gold: "15.000 Altın", items: [{ name: "Entegre paket (20)" }] },
+        { type: "Şampiyonluk", gold: "45.000 Altın", items: [{ name: "Kuzey Avrupa Özel+ paket (10)" }] },
+        { type: "En Yüksek Küme", gold: "50.000 Altın", items: [] },
+        { type: "Final sezonu", gold: "—", items: [{ name: "Türkiye Özel+ paketi (10)" }] }
       ]
     }
+  ];
+
+  const LUCKY_CARD_ODDS = [
+    { odds: "%53,6", rewards: ["Aksesuar paketi (10)"] },
+    { odds: "%4,1", rewards: ["Ekipman paketi (5)", "Kulüp EXP booster'ı", "Oyuncu EXP booster'ı", "Draft bileti", "75.000 Altın", "50.000 Altın", "Kondisyon paketi (10)"] },
+    { odds: "%2,1", rewards: ["Ender oyuncu paketi", "100 Ball", "Draft bileti", "Çoklu booster", "Şanslı altın paketi", "150.000 Altın", "100.000 Altın", "Gelişmiş entegre paket (20)"] },
+    { odds: "%0,18", rewards: ["500.000 Altın", "350.000 Altın"] }
   ];
 
   let activeDivisionFilter = "all";
@@ -2828,6 +2882,15 @@
   function renderDivisionsView() {
     const grid = document.getElementById("divisionsGrid");
     if (!grid) return;
+    const packs = Array.isArray(window.CARDPACKS_DATA) ? window.CARDPACKS_DATA : [];
+    const packById = new Map(packs.map((pack) => [pack.id, pack]));
+    const getRewardItemName = (item) => {
+      if (item.displayName) return item.displayName;
+      const pack = item.packId ? packById.get(item.packId) : null;
+      if (!pack) return item.name;
+      const countSuffix = item.name.match(/\s+x\d+$/);
+      return pack.name + (countSuffix ? countSuffix[0] : "");
+    };
     const list = activeDivisionFilter === "all"
       ? DIVISION_REWARDS
       : DIVISION_REWARDS.filter((d) => d.key === activeDivisionFilter);
@@ -2836,7 +2899,7 @@
       <article class="div-card" style="--div-accent:${div.accent}">
         <div class="div-card-head">
           <span class="grade-badge grade-${div.key}">${div.name}</span>
-          <span class="div-card-sub">%100 Kesin Küme Ödülleri</span>
+          <span class="div-card-sub">Lig sezonu ödülleri</span>
         </div>
         <div class="div-rows">
           ${div.rows.map((r) => `
@@ -2847,17 +2910,36 @@
               </div>
               <div class="div-tier-items">
                 ${r.items.map((it) => it.packId
-                  ? `<button type="button" class="div-item-chip div-item-link" data-div-pack="${it.packId}">${it.name} ↗</button>`
-                  : `<span class="div-item-chip">${it.name}</span>`
+                  ? `<button type="button" class="div-item-chip div-item-link" data-div-pack="${it.packId}">${getRewardItemName(it)} ↗</button>`
+                  : `<span class="div-item-chip">${getRewardItemName(it)}</span>`
                 ).join("")}
               </div>
             </div>
           `).join("")}
         </div>
       </article>
-    `).join("");
+    `).join("") + `
+      <article class="div-card" style="--div-accent:#3b82f6">
+        <div class="div-card-head">
+          <span class="grade-badge">Şanslı Kart Paketi</span>
+          <span class="div-card-sub">Ödül çıkma olasılıkları · verilen oranlar toplamı %99,46</span>
+        </div>
+        <div class="div-rows">
+          ${LUCKY_CARD_ODDS.map((group) => `
+            <div class="div-tier-row">
+              <div class="div-tier-left">
+                <span class="div-tier-label">Her ödül için</span>
+                <span class="div-gold-chip">${group.odds}</span>
+              </div>
+              <div class="div-tier-items">
+                ${group.rewards.map((reward) => `<span class="div-item-chip">${reward}</span>`).join("")}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </article>
+    `;
 
-    const packs = Array.isArray(window.CARDPACKS_DATA) ? window.CARDPACKS_DATA : [];
     grid.querySelectorAll(".div-item-link[data-div-pack]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const pk = packs.find((x) => x.id === btn.dataset.divPack);
@@ -3263,7 +3345,7 @@
     const layout = FORMATIONS[sqState.formation] || [];
     const maxBudget = sqState.maxCost > 0 ? sqState.maxCost : Infinity;
     let pool = sqState.emblemOnly && state.emblem
-      ? allPlayers.filter((p) => p.team === state.emblem.team)
+      ? allPlayers.filter((p) => p.team === state.emblem.team || p.grade === "Mythic")
       : allPlayers;
     if (gradeFilter) {
       pool = pool.filter((p) => p.grade === gradeFilter);
@@ -3338,7 +3420,7 @@
     const cmpBtnTxt = document.getElementById("cmpEmblemBtnText");
     if (cmpBtnTxt) {
       cmpBtnTxt.textContent = state.emblem
-        ? `${state.emblem.team} (${state.emblem.year}) ${state.emblem.stars}★`
+        ? `${state.emblem.team} (${state.emblem.year === 0 ? "ALL" : state.emblem.year}) ${state.emblem.stars}★`
         : "Amblem Seç";
     }
   }
@@ -4163,13 +4245,13 @@
 
     let embMatchCount = 0;
     if (state.emblem) {
-      embMatchCount = allPlayers.filter((p) => p.team === state.emblem.team).length;
+      embMatchCount = allPlayers.filter((p) => p.team === state.emblem.team || p.grade === "Mythic").length;
     }
     embBtn.textContent = `Seçili Amblem (${embMatchCount})`;
 
     const list = [];
     for (const p of allPlayers) {
-      if (sqState.emblemOnly && state.emblem && p.team !== state.emblem.team) continue;
+      if (sqState.emblemOnly && state.emblem && p.team !== state.emblem.team && p.grade !== "Mythic") continue;
       if (sqState.roles.size > 0 && !sqState.roles.has(p.role)) continue;
       if (sqState.grade && p.grade !== sqState.grade) continue;
       if (sqState.year && String(p.year) !== sqState.year) continue;
