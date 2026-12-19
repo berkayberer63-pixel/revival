@@ -18063,7 +18063,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "DEF":  5,
+                      "TEC":  5
                   },
         "effs":  [
                      {
@@ -18097,7 +18098,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "DEF":  5,
+                      "MEN":  5
                   },
         "effs":  [
                      {
@@ -18132,7 +18134,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "SPD":  5,
+                      "TEC":  5
                   },
         "effs":  [
                      {
@@ -18166,7 +18169,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "SPD":  5,
+                      "MEN":  5
                   },
         "effs":  [
                      {
@@ -18200,7 +18204,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "ATT":  5,
+                      "MEN":  5
                   },
         "effs":  [
                      {
@@ -18235,7 +18240,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "POW":  5,
+                      "MEN":  5
                   },
         "effs":  [
                      {
@@ -18271,7 +18277,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "POW":  5,
+                      "SPD":  5
                   },
         "effs":  [
                      {
@@ -18304,7 +18311,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "DEF":  5,
+                      "TEC":  5
                   },
         "effs":  [
                      {
@@ -18339,7 +18347,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "POW":  5,
+                      "SPD":  5
                   },
         "effs":  [
                      {
@@ -18373,7 +18382,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "ATT":  5,
+                      "TEC":  5
                   },
         "effs":  [
                      {
@@ -18409,7 +18419,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "DEF":  5,
+                      "MEN":  5
                   },
         "effs":  [
                      {
@@ -18445,7 +18456,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "DEF":  5,
+                      "POW":  5
                   },
         "effs":  [
                      {
@@ -18479,7 +18491,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "TEC":  5,
+                      "ATT":  5
                   },
         "effs":  [
                      {
@@ -18516,7 +18529,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "SPD":  5,
+                      "DEF":  5
                   },
         "effs":  [
                      {
@@ -18552,7 +18566,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "SPD":  5,
+                      "TEC":  5
                   },
         "effs":  [
                      {
@@ -18584,7 +18599,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "POW":  5,
+                      "MEN":  5
                   },
         "effs":  [
                      {
@@ -18615,7 +18631,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "SPD":  5,
+                      "TEC":  5
                   },
         "effs":  [
                      {
@@ -18649,7 +18666,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "ATT":  5,
+                      "MEN":  5
                   },
         "effs":  [
                      {
@@ -18684,7 +18702,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "DEF":  5,
+                      "POW":  5
                   },
         "effs":  [
                      {
@@ -18720,7 +18739,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "ATT":  5,
+                      "TEC":  5
                   },
         "effs":  [
                      {
@@ -18755,7 +18775,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "TEC":  5,
+                      "MEN":  5
                   },
         "effs":  [
                      {
@@ -18788,7 +18809,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "POW":  5,
+                      "MEN":  5
                   },
         "effs":  [
                      {
@@ -18825,7 +18847,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "ATT":  5,
+                      "TEC":  5
                   },
         "effs":  [
                      {
@@ -18858,7 +18881,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "ATT":  5,
+                      "SPD":  5
                   },
         "effs":  [
                      {
@@ -18893,7 +18917,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "SPD":  5,
+                      "MEN":  5
                   },
         "effs":  [
                      {
@@ -18927,7 +18952,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "ATT":  5,
+                      "DEF":  5
                   },
         "effs":  [
                      {
@@ -18963,7 +18989,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "DEF":  5,
+                      "MEN":  5
                   },
         "effs":  [
                      {
@@ -18999,7 +19026,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "DEF":  5,
+                      "MEN":  5
                   },
         "effs":  [
                      {
@@ -19034,7 +19062,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "ATT":  5,
+                      "POW":  5
                   },
         "effs":  [
                      {
@@ -19069,7 +19098,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "SPD":  5,
+                      "MEN":  5
                   },
         "effs":  [
                      {
@@ -19103,7 +19133,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "TEC":  5,
+                      "POW":  5
                   },
         "effs":  [
                      {
@@ -19139,7 +19170,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "DEF":  5,
+                      "SPD":  5
                   },
         "effs":  [
                      {
@@ -19173,7 +19205,8 @@ window.EMBLEMS_DATA = [
         "year":  0,
         "league":  "Milli Takımlar",
         "staff":  {
-
+                      "DEF":  5,
+                      "MEN":  5
                   },
         "effs":  [
                      {
