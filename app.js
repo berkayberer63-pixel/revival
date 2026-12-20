@@ -97,6 +97,7 @@
     roles: new Set(),
     grades: new Set(),
     regions: new Set(),
+    skills: new Set(),
     favOnly: false,
     minOfa: 0,
     minDef: 0,
@@ -544,6 +545,7 @@
   function populateDropdowns() {
     const teamMap = new Map();
     const yearsSet = new Set();
+    const skillsSet = new Set();
 
     for (const p of allPlayers) {
       if (p.team && !teamMap.has(p.team)) {
@@ -551,6 +553,7 @@
         teamMap.set(p.team, { code: p.team, label, league: p.league || "Diğer" });
       }
       if (p.year) yearsSet.add(p.year);
+      if (p.skill) skillsSet.add(p.skill);
     }
 
     teamPickerMeta = teamMap;
@@ -588,6 +591,22 @@
       opt.value = String(yr);
       opt.textContent = String(yr);
       yearSelect.appendChild(opt);
+    }
+
+    const advSkillPills = document.getElementById("advSkillPills");
+    if (advSkillPills) {
+      const sortedSkills = Array.from(skillsSet).sort((a, b) => a.localeCompare(b, "tr"));
+      const escAttr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+      const escHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const pillsHtml = sortedSkills.map((sk) => {
+        const m = sk.match(/^(.+?)\s*(\([^)]+\))$/);
+        const labelHtml = m
+          ? `${escHtml(m[1])} <span class="pill-skill-sub">${escHtml(m[2])}</span>`
+          : escHtml(sk);
+        return `<button type="button" class="pill pill-skill" data-skill="${escAttr(sk)}" title="${escAttr(sk)}">${labelHtml}</button>`;
+      });
+      pillsHtml.push(`<button type="button" class="pill pill-skill pill-skill-none" data-skill="__NONE__" title="Yeteneği olmayan oyuncular">Yetenek Yok</button>`);
+      advSkillPills.innerHTML = pillsHtml.join("");
     }
   }
 
@@ -627,6 +646,10 @@
       if (state.grades.size > 0 && !state.grades.has(p.grade)) continue;
       if (state.regions.size > 0 && !state.regions.has(p.league)) continue;
       if (state.weather && p.weather !== state.weather) continue;
+      if (state.skills.size > 0) {
+        const skillKey = p.skill || "__NONE__";
+        if (!state.skills.has(skillKey)) continue;
+      }
 
       const eff = getEffectiveStats(p);
       if (state.minOfa > 0 && eff.ofa < state.minOfa) continue;
@@ -1326,6 +1349,23 @@
       applyFilters();
     });
 
+    const advSkillPills = document.getElementById("advSkillPills");
+    if (advSkillPills) {
+      advSkillPills.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill[data-skill]");
+        if (!btn) return;
+        const sk = btn.dataset.skill;
+        if (state.skills.has(sk)) {
+          state.skills.delete(sk);
+          btn.classList.remove("active");
+        } else {
+          state.skills.add(sk);
+          btn.classList.add("active");
+        }
+        applyFilters();
+      });
+    }
+
     const advSubGrid = document.getElementById("advSubGrid");
     if (advSubGrid && advSubGrid.children.length === 0) {
       advSubGrid.innerHTML = SUB_STAT_NAMES.map((st) => `
@@ -1352,6 +1392,7 @@
       state.roles.clear();
       state.grades.clear();
       state.regions.clear();
+      state.skills.clear();
       state.minOfa = 0;
       state.minDef = 0;
       state.minGuc = 0;

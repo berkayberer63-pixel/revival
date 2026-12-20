@@ -4739,3 +4739,78 @@ body.theme-dark .div-gold-chip {
     grid-template-columns: 1fr;
   }
 }
+
+/* Detaylı Filtre: Yetenekler */
+.adv-skill-section {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+.adv-skill-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill-skill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  border-color: rgba(99, 102, 241, 0.45);
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.pill-skill:hover {
+  border-color: #6366f1;
+  color: var(--text-main);
+}
+
+.pill-skill.active {
+  background: #4f46e5;
+  border-color: #6366f1;
+  color: #fff;
+}
+
+.pill-skill-sub {
+  font-size: 0.68rem;
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+.pill-skill.active .pill-skill-sub {
+  color: rgba(255, 255, 255, 0.85);
+  opacity: 1;
+}
+
+.pill-skill-none {
+  border-style: dashed;
+  border-color: var(--border-color);
+}
+
+.pill-skill-none.active {
+  background: #475569;
+  border-color: #64748b;
+  border-style: solid;
+  color: #fff;
+}
+
+body.theme-dark .pill-skill {
+  background: rgba(30, 41, 59, 0.75);
+  color: #cbd5e1;
+  border-color: rgba(129, 140, 248, 0.4);
+}
+
+body.theme-dark .pill-skill:hover {
+  border-color: #818cf8;
+  color: #fff;
+}
+
+body.theme-dark .pill-skill.active {
+  background: #4f46e5;
+  border-color: #818cf8;
+  color: #fff;
+}
