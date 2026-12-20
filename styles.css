@@ -2506,13 +2506,20 @@ body[data-page="squad"] .main-container {
 }
 
 .sq-pool-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
-  gap: 8px;
+  display: block;
   max-height: 640px;
   overflow-y: auto;
-  overflow-x: hidden;
-  padding-right: 2px;
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: #ffffff;
+  contain: layout paint style;
+  will-change: scroll-position;
+  transform: translateZ(0);
+}
+
+body.theme-dark .sq-pool-grid {
+  background: #121b13;
 }
 
 .sq-pool-card {
@@ -5000,4 +5007,90 @@ body.theme-dark .dual-range-input::-moz-range-thumb {
   .sq-adv-sub-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.sq-pool-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.sq-pool-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 10px 6px;
+  font-size: 0.7rem;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.sq-pool-table thead th[data-sq-sort] {
+  cursor: pointer;
+  user-select: none;
+}
+
+.sq-pool-table thead th[data-sq-sort]:hover {
+  color: var(--text-main);
+}
+
+.sq-pool-table tbody tr {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 48px;
+}
+
+.sq-pool-table tbody td {
+  padding: 11px 6px;
+  vertical-align: middle;
+  line-height: 1.35;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sq-pool-table .grade-Master,
+body.theme-dark .sq-pool-table .grade-Master {
+  animation: none !important;
+  background-size: 100% 100% !important;
+}
+
+.sq-pool-table .sq-col-name {
+  min-width: 115px;
+  font-weight: 700;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.sq-pool-table .sq-col-team {
+  min-width: 130px;
+  white-space: normal;
+}
+
+.sq-pool-table .sq-col-team .tbl-team-wrap {
+  gap: 6px;
+}
+
+.sq-pool-table .stat-cell {
+  padding: 11px 4px;
+  font-size: 0.84rem;
+  text-align: center;
+  min-width: 36px;
+}
+
+.sq-pool-row {
+  cursor: pointer;
+}
+
+.sq-pool-row:hover {
+  background: rgba(99, 102, 241, 0.08);
+}
+
+body.theme-dark .sq-pool-row:hover {
+  background: rgba(129, 140, 248, 0.12);
+}
+
+.sq-pool-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
 }

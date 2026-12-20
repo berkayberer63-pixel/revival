@@ -3319,6 +3319,7 @@
     grade: "",
     year: "",
     level: 0,
+    sort: "pwr_desc",
     weather: "",
     skills: new Set(),
     minOfa: 0, maxOfa: STAT_RANGE_MAX,
@@ -3813,6 +3814,7 @@
     const sqResetAdvBtn = document.getElementById("sqResetAdvBtn");
     if (sqResetAdvBtn) {
       sqResetAdvBtn.addEventListener("click", () => {
+        sqState.sort = "pwr_desc";
         sqState.weather = "";
         sqState.skills.clear();
         sqState.minOfa = 0; sqState.maxOfa = STAT_RANGE_MAX;
@@ -3835,6 +3837,64 @@
           updateDualRangeUI(itemEl, 0, STAT_RANGE_MAX);
         });
         renderSquadPool();
+      });
+    }
+
+    const sqPoolGridEl = document.getElementById("sqPoolGrid");
+    if (sqPoolGridEl) {
+      let poolClickTimer = null;
+      sqPoolGridEl.addEventListener("dragstart", (e) => {
+        const row = e.target.closest(".sq-pool-row[data-pool-pid]");
+        if (!row) return;
+        e.dataTransfer.setData("text/plain", row.dataset.poolPid);
+      });
+      sqPoolGridEl.addEventListener("dblclick", (e) => {
+        const row = e.target.closest(".sq-pool-row[data-pool-pid]");
+        if (!row) return;
+        e.stopPropagation();
+        if (poolClickTimer) {
+          clearTimeout(poolClickTimer);
+          poolClickTimer = null;
+        }
+        const found = allPlayers.find((x) => String(x.id) === String(row.dataset.poolPid));
+        if (found) openSquadCardModal(found);
+      });
+      sqPoolGridEl.addEventListener("click", (e) => {
+        const th = e.target.closest("th[data-sq-sort]");
+        if (th) {
+          const col = th.dataset.sqSort;
+          const textFirstAsc = col === "name" || col === "team";
+          const descKey = `${col}_desc`;
+          const ascKey = `${col}_asc`;
+          if (sqState.sort === descKey) {
+            sqState.sort = ascKey;
+          } else if (sqState.sort === ascKey) {
+            sqState.sort = descKey;
+          } else {
+            sqState.sort = textFirstAsc ? ascKey : descKey;
+          }
+          renderSquadPool();
+          return;
+        }
+        const row = e.target.closest(".sq-pool-row[data-pool-pid]");
+        if (!row) return;
+        const pid = row.dataset.poolPid;
+        if (poolClickTimer) clearTimeout(poolClickTimer);
+        poolClickTimer = setTimeout(() => {
+          poolClickTimer = null;
+          const found = allPlayers.find((x) => String(x.id) === String(pid));
+          if (!found) return;
+          let targetIdx = sqState.selectedSlot;
+          if (targetIdx === null || targetIdx === undefined) {
+            const layout = FORMATIONS[sqState.formation];
+            targetIdx = layout.findIndex((s, i) => !sqState.slots[i] && s.role === found.role);
+            if (targetIdx < 0) targetIdx = sqState.slots.findIndex((x) => !x);
+            if (targetIdx < 0) targetIdx = 0;
+          }
+          sqState.slots[targetIdx] = found;
+          sqState.selectedSlot = null;
+          renderSquadPitch();
+        }, 210);
       });
     }
 
@@ -4522,55 +4582,101 @@
       list.push({ p, eff });
     }
 
-    list.sort((a, b) => b.eff.pwr - a.eff.pwr);
+    const GRADE_SORT_ORDER = { Gold: 7, Master: 6, Elite: 5, Mythic: 4, Rare: 3, Special: 2, Normal: 1 };
+    const ROLE_SORT_ORDER = {
+      GF: 12, FRV: 11, "K FT": 10, OOS: 9, KNT: 8, OS: 7,
+      LBR: 6, "K DF": 5, BEK: 4, DF: 3, "LİB": 2, KL: 1
+    };
+    const sqSortMode = sqState.sort || "pwr_desc";
+    list.sort((a, b) => {
+      switch (sqSortMode) {
+        case "pwr_asc": return a.eff.pwr - b.eff.pwr || b.p.total - a.p.total;
+        case "ofa_desc": return b.eff.ofa - a.eff.ofa || b.eff.pwr - a.eff.pwr;
+        case "ofa_asc": return a.eff.ofa - b.eff.ofa || b.eff.pwr - a.eff.pwr;
+        case "def_desc": return b.eff.def - a.eff.def || b.eff.pwr - a.eff.pwr;
+        case "def_asc": return a.eff.def - b.eff.def || b.eff.pwr - a.eff.pwr;
+        case "guc_desc": return b.eff.guc - a.eff.guc || b.eff.pwr - a.eff.pwr;
+        case "guc_asc": return a.eff.guc - b.eff.guc || b.eff.pwr - a.eff.pwr;
+        case "hiz_desc": return b.eff.hiz - a.eff.hiz || b.eff.pwr - a.eff.pwr;
+        case "hiz_asc": return a.eff.hiz - b.eff.hiz || b.eff.pwr - a.eff.pwr;
+        case "tek_desc": return b.eff.tek - a.eff.tek || b.eff.pwr - a.eff.pwr;
+        case "tek_asc": return a.eff.tek - b.eff.tek || b.eff.pwr - a.eff.pwr;
+        case "zhn_desc": return b.eff.zhn - a.eff.zhn || b.eff.pwr - a.eff.pwr;
+        case "zhn_asc": return a.eff.zhn - b.eff.zhn || b.eff.pwr - a.eff.pwr;
+        case "year_desc": return b.p.year - a.p.year || b.eff.pwr - a.eff.pwr;
+        case "year_asc": return a.p.year - b.p.year || b.eff.pwr - a.eff.pwr;
+        case "grade_desc": return (GRADE_SORT_ORDER[b.p.grade] || 0) - (GRADE_SORT_ORDER[a.p.grade] || 0) || b.eff.pwr - a.eff.pwr;
+        case "grade_asc": return (GRADE_SORT_ORDER[a.p.grade] || 0) - (GRADE_SORT_ORDER[b.p.grade] || 0) || b.eff.pwr - a.eff.pwr;
+        case "role_desc": return (ROLE_SORT_ORDER[b.p.role] || 0) - (ROLE_SORT_ORDER[a.p.role] || 0) || b.eff.pwr - a.eff.pwr;
+        case "role_asc": return (ROLE_SORT_ORDER[a.p.role] || 0) - (ROLE_SORT_ORDER[b.p.role] || 0) || b.eff.pwr - a.eff.pwr;
+        case "name_asc": return a.p.name.localeCompare(b.p.name, "tr") || b.eff.pwr - a.eff.pwr;
+        case "name_desc": return b.p.name.localeCompare(a.p.name, "tr") || b.eff.pwr - a.eff.pwr;
+        case "team_asc": return (a.p.goleyTeam || "").localeCompare(b.p.goleyTeam || "", "tr") || b.eff.pwr - a.eff.pwr;
+        case "team_desc": return (b.p.goleyTeam || "").localeCompare(a.p.goleyTeam || "", "tr") || b.eff.pwr - a.eff.pwr;
+        case "pwr_desc":
+        default:
+          return b.eff.pwr - a.eff.pwr || b.eff.total - a.eff.total;
+      }
+    });
     const slice = list.slice(0, 100);
 
-    grid.innerHTML = slice.map(({ p, eff }) => `
-      <div class="sq-pool-card g-${p.grade}" draggable="true" data-pool-pid="${p.id}" title="${p.name} (${p.goleyTeam}) — Çift tık: Kartı Gör">
-        ${buildCardPortraitHtml(p, true)}
-        <div class="sq-pool-name">${p.name}</div>
-        <div class="sq-pool-meta">${p.year} • ${p.goleyTeam}</div>
-        <div class="sq-pool-bot">
-          <span class="pos-badge ${getPosCategory(p.role)}" style="padding:1px 5px;font-size:0.65rem;">${p.role}</span>
-          <strong style="color:#fbbf24;">${eff.pwr}</strong>
-        </div>
-      </div>
-    `).join("");
+    if (slice.length === 0) {
+      grid.innerHTML = `<div class="sq-pool-empty">Arama kriterlerinize uygun oyuncu bulunamadı.</div>`;
+      return;
+    }
 
-    grid.querySelectorAll(".sq-pool-card").forEach((card) => {
-      const pid = card.dataset.poolPid;
-      let poolClickTimer = null;
-      card.addEventListener("dragstart", (e) => {
-        e.dataTransfer.setData("text/plain", pid);
-      });
-      card.addEventListener("dblclick", (e) => {
-        e.stopPropagation();
-        if (poolClickTimer) {
-          clearTimeout(poolClickTimer);
-          poolClickTimer = null;
-        }
-        const found = allPlayers.find((x) => String(x.id) === String(pid));
-        if (found) openSquadCardModal(found);
-      });
-      card.addEventListener("click", () => {
-        if (poolClickTimer) clearTimeout(poolClickTimer);
-        poolClickTimer = setTimeout(() => {
-          poolClickTimer = null;
-          const found = allPlayers.find((x) => String(x.id) === String(pid));
-          if (!found) return;
-          let targetIdx = sqState.selectedSlot;
-          if (targetIdx === null || targetIdx === undefined) {
-            const layout = FORMATIONS[sqState.formation];
-            targetIdx = layout.findIndex((s, i) => !sqState.slots[i] && s.role === found.role);
-            if (targetIdx < 0) targetIdx = sqState.slots.findIndex((x) => !x);
-            if (targetIdx < 0) targetIdx = 0;
-          }
-          sqState.slots[targetIdx] = found;
-          sqState.selectedSlot = null;
-          renderSquadPitch();
-        }, 210);
-      });
-    });
+    const sqSortArrow = (col) => {
+      if (sqSortMode === `${col}_desc`) return ` <span class="sort-arrow">▼</span>`;
+      if (sqSortMode === `${col}_asc`) return ` <span class="sort-arrow">▲</span>`;
+      return "";
+    };
+
+    const rowsHtml = slice.map(({ p, eff }) => {
+      const posClass = getPosCategory(p.role);
+      const gradeLabel = GRADE_LABELS[p.grade] || p.grade;
+      const embIcon = (window.EMBLEM_ICONS || {})[p.team];
+      const teamIconHtml = embIcon
+        ? `<img class="tbl-team-icon" src="assets/emblems/${embIcon}" alt="${p.team}" width="20" height="20" loading="lazy" decoding="async" onerror="this.style.display='none';" />`
+        : "";
+      return `
+        <tr class="player-row sq-pool-row" draggable="true" data-pool-pid="${p.id}" title="${p.name} (${p.goleyTeam}) — Tıkla: Kadroya Ekle · Çift tık: Kartı Gör · Sürükle: Sahaya Bırak">
+          <td class="cell-center"><span class="pos-badge ${posClass}">${p.role}</span></td>
+          <td class="sq-col-name"><span class="player-name-text">${p.name}</span></td>
+          <td class="sq-col-team"><div class="tbl-team-wrap">${teamIconHtml}<span class="team-main">${p.goleyTeam}</span></div></td>
+          <td class="cell-center"><span class="year-text">${p.year}</span></td>
+          <td class="cell-center"><span class="grade-badge grade-${p.grade}">${gradeLabel}</span></td>
+          <td class="stat-cell ${getStatClass(eff.ofa)}">${eff.ofa}</td>
+          <td class="stat-cell ${getStatClass(eff.def)}">${eff.def}</td>
+          <td class="stat-cell ${getStatClass(eff.guc)}">${eff.guc}</td>
+          <td class="stat-cell ${getStatClass(eff.hiz)}">${eff.hiz}</td>
+          <td class="stat-cell ${getStatClass(eff.tek)}">${eff.tek}</td>
+          <td class="stat-cell ${getStatClass(eff.zhn)}">${eff.zhn}</td>
+          <td class="cell-center"><span class="pwr-pill ${getPwrClass(eff.pwr)}">${eff.pwr}</span></td>
+        </tr>
+      `;
+    }).join("");
+
+    grid.innerHTML = `
+      <table class="players-table sq-pool-table">
+        <thead>
+          <tr>
+            <th class="cell-center" data-sq-sort="role">MEVKİ${sqSortArrow("role")}</th>
+            <th data-sq-sort="name">OYUNCU${sqSortArrow("name")}</th>
+            <th data-sq-sort="team">TAKIM${sqSortArrow("team")}</th>
+            <th class="cell-center" data-sq-sort="year">YIL${sqSortArrow("year")}</th>
+            <th class="cell-center" data-sq-sort="grade">SEVİYE${sqSortArrow("grade")}</th>
+            <th class="cell-center" data-sq-sort="ofa">OFA${sqSortArrow("ofa")}</th>
+            <th class="cell-center" data-sq-sort="def">DEF${sqSortArrow("def")}</th>
+            <th class="cell-center" data-sq-sort="guc">GÜÇ${sqSortArrow("guc")}</th>
+            <th class="cell-center" data-sq-sort="hiz">HIZ${sqSortArrow("hiz")}</th>
+            <th class="cell-center" data-sq-sort="tek">TEK${sqSortArrow("tek")}</th>
+            <th class="cell-center" data-sq-sort="zhn">ZHN${sqSortArrow("zhn")}</th>
+            <th class="cell-center" data-sq-sort="pwr">PWR${sqSortArrow("pwr")}</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
   }
 
   // =========================================================================
