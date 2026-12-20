@@ -2211,11 +2211,21 @@ body {
 }
 
 /* ==================== KADRO KURUCU ==================== */
+body[data-page="squad"] .main-container {
+  max-width: min(1760px, 98vw);
+}
+
 .squad-layout {
   display: grid;
-  grid-template-columns: 275px minmax(360px, 1fr) 400px;
+  grid-template-columns: 270px minmax(380px, 460px) minmax(560px, 1fr);
   gap: 14px;
   align-items: start;
+}
+
+@media (max-width: 1180px) {
+  .squad-layout {
+    grid-template-columns: 1fr;
+  }
 }
 
 .squad-left {
@@ -2497,9 +2507,9 @@ body {
 
 .sq-pool-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
   gap: 8px;
-  max-height: 490px;
+  max-height: 640px;
   overflow-y: auto;
   overflow-x: hidden;
   padding-right: 2px;
@@ -2559,7 +2569,7 @@ body {
   font-size: 0.66rem;
   font-weight: 800;
   color: var(--text-main);
-  max-width: 82px;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4958,4 +4968,36 @@ body.theme-dark .dual-range-input::-webkit-slider-thumb {
 body.theme-dark .dual-range-input::-moz-range-thumb {
   background: #0f172a;
   border-color: #818cf8;
+}
+
+/* Kadro Oyuncu Havuzu: Detaylı Filtre */
+.sq-pool-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sq-adv-btn {
+  padding: 4px 10px;
+  font-size: 0.74rem;
+}
+
+.sq-adv-filter-panel {
+  margin-top: 2px;
+}
+
+.sq-adv-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.sq-adv-sub-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 720px) {
+  .sq-adv-grid,
+  .sq-adv-sub-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

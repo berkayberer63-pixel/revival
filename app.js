@@ -608,7 +608,10 @@
         return `<button type="button" class="pill pill-skill" data-skill="${escAttr(sk)}" title="${escAttr(sk)}">${labelHtml}</button>`;
       });
       pillsHtml.push(`<button type="button" class="pill pill-skill pill-skill-none" data-skill="__NONE__" title="Yeteneği olmayan oyuncular">Yetenek Yok</button>`);
-      advSkillPills.innerHTML = pillsHtml.join("");
+      const htmlStr = pillsHtml.join("");
+      advSkillPills.innerHTML = htmlStr;
+      const sqAdvSkillPills = document.getElementById("sqAdvSkillPills");
+      if (sqAdvSkillPills) sqAdvSkillPills.innerHTML = htmlStr;
     }
   }
 
@@ -1300,6 +1303,53 @@
     };
   }
 
+  function updateDualRangeUI(itemEl, minVal, maxVal) {
+    const fill = itemEl.querySelector(".dual-range-fill");
+    const valEl = itemEl.querySelector(".adv-range-val");
+    const minInput = itemEl.querySelector(".dual-range-min");
+    if (fill) {
+      fill.style.left = `${(minVal / STAT_RANGE_MAX) * 100}%`;
+      fill.style.width = `${((maxVal - minVal) / STAT_RANGE_MAX) * 100}%`;
+    }
+    if (valEl) {
+      valEl.textContent = `${minVal} – ${maxVal}`;
+    }
+    itemEl.classList.toggle("is-filtered", minVal > 0 || maxVal < STAT_RANGE_MAX);
+    if (minInput) {
+      minInput.style.zIndex = minVal > STAT_RANGE_MAX - 15 ? "4" : "2";
+    }
+  }
+
+  function bindDualRangeItem(itemEl, onChange) {
+    const minInput = itemEl.querySelector(".dual-range-min");
+    const maxInput = itemEl.querySelector(".dual-range-max");
+    if (!minInput || !maxInput) return;
+
+    updateDualRangeUI(itemEl, 0, STAT_RANGE_MAX);
+
+    minInput.addEventListener("input", () => {
+      let minVal = parseInt(minInput.value, 10) || 0;
+      const maxVal = parseInt(maxInput.value, 10) || 0;
+      if (minVal > maxVal) {
+        minVal = maxVal;
+        minInput.value = String(minVal);
+      }
+      updateDualRangeUI(itemEl, minVal, maxVal);
+      onChange(minVal, maxVal);
+    });
+
+    maxInput.addEventListener("input", () => {
+      const minVal = parseInt(minInput.value, 10) || 0;
+      let maxVal = parseInt(maxInput.value, 10) || 0;
+      if (maxVal < minVal) {
+        maxVal = minVal;
+        maxInput.value = String(maxVal);
+      }
+      updateDualRangeUI(itemEl, minVal, maxVal);
+      onChange(minVal, maxVal);
+    });
+  }
+
   // Event Listeners
   function bindEvents() {
     const applyFiltersDebounced = debounce(applyFilters, 110);
@@ -1338,53 +1388,6 @@
       advFilterPanel.classList.toggle("hidden");
       advFilterBtn.classList.toggle("active");
     });
-
-    function updateDualRangeUI(itemEl, minVal, maxVal) {
-      const fill = itemEl.querySelector(".dual-range-fill");
-      const valEl = itemEl.querySelector(".adv-range-val");
-      const minInput = itemEl.querySelector(".dual-range-min");
-      if (fill) {
-        fill.style.left = `${(minVal / STAT_RANGE_MAX) * 100}%`;
-        fill.style.width = `${((maxVal - minVal) / STAT_RANGE_MAX) * 100}%`;
-      }
-      if (valEl) {
-        valEl.textContent = `${minVal} – ${maxVal}`;
-      }
-      itemEl.classList.toggle("is-filtered", minVal > 0 || maxVal < STAT_RANGE_MAX);
-      if (minInput) {
-        minInput.style.zIndex = minVal > STAT_RANGE_MAX - 15 ? "4" : "2";
-      }
-    }
-
-    function bindDualRangeItem(itemEl, onChange) {
-      const minInput = itemEl.querySelector(".dual-range-min");
-      const maxInput = itemEl.querySelector(".dual-range-max");
-      if (!minInput || !maxInput) return;
-
-      updateDualRangeUI(itemEl, 0, STAT_RANGE_MAX);
-
-      minInput.addEventListener("input", () => {
-        let minVal = parseInt(minInput.value, 10) || 0;
-        const maxVal = parseInt(maxInput.value, 10) || 0;
-        if (minVal > maxVal) {
-          minVal = maxVal;
-          minInput.value = String(minVal);
-        }
-        updateDualRangeUI(itemEl, minVal, maxVal);
-        onChange(minVal, maxVal);
-      });
-
-      maxInput.addEventListener("input", () => {
-        const minVal = parseInt(minInput.value, 10) || 0;
-        let maxVal = parseInt(maxInput.value, 10) || 0;
-        if (maxVal < minVal) {
-          maxVal = minVal;
-          maxInput.value = String(maxVal);
-        }
-        updateDualRangeUI(itemEl, minVal, maxVal);
-        onChange(minVal, maxVal);
-      });
-    }
 
     const MAIN_STAT_RANGE_KEYS = {
       ofa: ["minOfa", "maxOfa"],
@@ -1490,7 +1493,7 @@
       syncTeamPickerUI("");
       yearSelect.value = "";
       sortSelect.value = "pwr_desc";
-      document.querySelectorAll(".adv-range-item").forEach((itemEl) => {
+      document.querySelectorAll("#advFilterPanel .adv-range-item").forEach((itemEl) => {
         const minInput = itemEl.querySelector(".dual-range-min");
         const maxInput = itemEl.querySelector(".dual-range-max");
         if (minInput) minInput.value = "0";
@@ -3315,7 +3318,17 @@
     roles: new Set(),
     grade: "",
     year: "",
-    level: 0
+    level: 0,
+    weather: "",
+    skills: new Set(),
+    minOfa: 0, maxOfa: STAT_RANGE_MAX,
+    minDef: 0, maxDef: STAT_RANGE_MAX,
+    minGuc: 0, maxGuc: STAT_RANGE_MAX,
+    minHiz: 0, maxHiz: STAT_RANGE_MAX,
+    minTek: 0, maxTek: STAT_RANGE_MAX,
+    minZhn: 0, maxZhn: STAT_RANGE_MAX,
+    minSub: new Array(21).fill(0),
+    maxSub: new Array(21).fill(STAT_RANGE_MAX)
   };
 
   function serializeSquad() {
@@ -3720,6 +3733,110 @@
       document.getElementById("sqLevelVal").textContent = String(sqState.level);
       updateSquadLevelRaf();
     });
+
+    const sqAdvFilterBtn = document.getElementById("sqAdvFilterBtn");
+    const sqAdvFilterPanel = document.getElementById("sqAdvFilterPanel");
+    if (sqAdvFilterBtn && sqAdvFilterPanel) {
+      sqAdvFilterBtn.addEventListener("click", () => {
+        sqAdvFilterPanel.classList.toggle("hidden");
+        sqAdvFilterBtn.classList.toggle("active");
+      });
+    }
+
+    const SQ_MAIN_STAT_KEYS = {
+      ofa: ["minOfa", "maxOfa"],
+      def: ["minDef", "maxDef"],
+      guc: ["minGuc", "maxGuc"],
+      hiz: ["minHiz", "maxHiz"],
+      tek: ["minTek", "maxTek"],
+      zhn: ["minZhn", "maxZhn"]
+    };
+    document.querySelectorAll(".adv-range-item[data-sq-main-stat]").forEach((itemEl) => {
+      const pair = SQ_MAIN_STAT_KEYS[itemEl.dataset.sqMainStat];
+      if (!pair) return;
+      const [minKey, maxKey] = pair;
+      bindDualRangeItem(itemEl, (mn, mx) => {
+        sqState[minKey] = mn;
+        sqState[maxKey] = mx;
+        renderSquadPoolDebounced();
+      });
+    });
+
+    const sqWeatherSelect = document.getElementById("sqWeatherSelect");
+    if (sqWeatherSelect) {
+      sqWeatherSelect.addEventListener("change", () => {
+        sqState.weather = sqWeatherSelect.value;
+        renderSquadPool();
+      });
+    }
+
+    const sqAdvSkillPills = document.getElementById("sqAdvSkillPills");
+    if (sqAdvSkillPills) {
+      sqAdvSkillPills.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill[data-skill]");
+        if (!btn) return;
+        const sk = btn.dataset.skill;
+        if (sqState.skills.has(sk)) {
+          sqState.skills.delete(sk);
+          btn.classList.remove("active");
+        } else {
+          sqState.skills.add(sk);
+          btn.classList.add("active");
+        }
+        renderSquadPool();
+      });
+    }
+
+    const sqAdvSubGrid = document.getElementById("sqAdvSubGrid");
+    if (sqAdvSubGrid && sqAdvSubGrid.children.length === 0) {
+      sqAdvSubGrid.innerHTML = SUB_STAT_NAMES.map((st) => `
+        <div class="adv-item adv-range-item" data-sq-sub-idx="${st.idx}">
+          <div class="adv-range-head"><label>${st.name}</label><span class="adv-range-val">0 – ${STAT_RANGE_MAX}</span></div>
+          <div class="dual-range">
+            <div class="dual-range-track"></div>
+            <div class="dual-range-fill"></div>
+            <input type="range" class="dual-range-input dual-range-min" min="0" max="${STAT_RANGE_MAX}" value="0" aria-label="${st.name} Min" />
+            <input type="range" class="dual-range-input dual-range-max" min="0" max="${STAT_RANGE_MAX}" value="${STAT_RANGE_MAX}" aria-label="${st.name} Max" />
+          </div>
+        </div>
+      `).join("");
+      sqAdvSubGrid.querySelectorAll(".adv-range-item[data-sq-sub-idx]").forEach((itemEl) => {
+        const si = Number(itemEl.dataset.sqSubIdx);
+        bindDualRangeItem(itemEl, (mn, mx) => {
+          sqState.minSub[si] = mn;
+          sqState.maxSub[si] = mx;
+          renderSquadPoolDebounced();
+        });
+      });
+    }
+
+    const sqResetAdvBtn = document.getElementById("sqResetAdvBtn");
+    if (sqResetAdvBtn) {
+      sqResetAdvBtn.addEventListener("click", () => {
+        sqState.weather = "";
+        sqState.skills.clear();
+        sqState.minOfa = 0; sqState.maxOfa = STAT_RANGE_MAX;
+        sqState.minDef = 0; sqState.maxDef = STAT_RANGE_MAX;
+        sqState.minGuc = 0; sqState.maxGuc = STAT_RANGE_MAX;
+        sqState.minHiz = 0; sqState.maxHiz = STAT_RANGE_MAX;
+        sqState.minTek = 0; sqState.maxTek = STAT_RANGE_MAX;
+        sqState.minZhn = 0; sqState.maxZhn = STAT_RANGE_MAX;
+        sqState.minSub.fill(0);
+        sqState.maxSub.fill(STAT_RANGE_MAX);
+        if (sqWeatherSelect) sqWeatherSelect.value = "";
+        if (sqAdvSkillPills) {
+          sqAdvSkillPills.querySelectorAll(".pill.active").forEach((b) => b.classList.remove("active"));
+        }
+        document.querySelectorAll("#sqAdvFilterPanel .adv-range-item").forEach((itemEl) => {
+          const minInput = itemEl.querySelector(".dual-range-min");
+          const maxInput = itemEl.querySelector(".dual-range-max");
+          if (minInput) minInput.value = "0";
+          if (maxInput) maxInput.value = String(STAT_RANGE_MAX);
+          updateDualRangeUI(itemEl, 0, STAT_RANGE_MAX);
+        });
+        renderSquadPool();
+      });
+    }
 
     initSquadCardModal();
   }
@@ -4369,15 +4486,44 @@
       if (sqState.roles.size > 0 && !sqState.roles.has(p.role)) continue;
       if (sqState.grade && p.grade !== sqState.grade) continue;
       if (sqState.year && String(p.year) !== sqState.year) continue;
+      if (sqState.weather && p.weather !== sqState.weather) continue;
+      if (sqState.skills.size > 0) {
+        const skillKey = p.skill || "__NONE__";
+        if (!sqState.skills.has(skillKey)) continue;
+      }
       if (sqState.search) {
         const hay = `${p.name} ${p.goleyTeam}`.toLowerCase();
         if (!hay.includes(sqState.search)) continue;
       }
-      list.push({ p, eff: getEffectiveStatsAtLevel(p, sqState.level) });
+      const eff = getEffectiveStatsAtLevel(p, sqState.level);
+      if (sqState.minOfa > 0 && eff.ofa < sqState.minOfa) continue;
+      if (sqState.maxOfa < STAT_RANGE_MAX && eff.ofa > sqState.maxOfa) continue;
+      if (sqState.minDef > 0 && eff.def < sqState.minDef) continue;
+      if (sqState.maxDef < STAT_RANGE_MAX && eff.def > sqState.maxDef) continue;
+      if (sqState.minGuc > 0 && eff.guc < sqState.minGuc) continue;
+      if (sqState.maxGuc < STAT_RANGE_MAX && eff.guc > sqState.maxGuc) continue;
+      if (sqState.minHiz > 0 && eff.hiz < sqState.minHiz) continue;
+      if (sqState.maxHiz < STAT_RANGE_MAX && eff.hiz > sqState.maxHiz) continue;
+      if (sqState.minTek > 0 && eff.tek < sqState.minTek) continue;
+      if (sqState.maxTek < STAT_RANGE_MAX && eff.tek > sqState.maxTek) continue;
+      if (sqState.minZhn > 0 && eff.zhn < sqState.minZhn) continue;
+      if (sqState.maxZhn < STAT_RANGE_MAX && eff.zhn > sqState.maxZhn) continue;
+      let subOk = true;
+      for (let si = 0; si < sqState.minSub.length; si++) {
+        const mn = sqState.minSub[si];
+        const mx = sqState.maxSub[si];
+        const sv = eff.sub[si] || 0;
+        if ((mn > 0 && sv < mn) || (mx < STAT_RANGE_MAX && sv > mx)) {
+          subOk = false;
+          break;
+        }
+      }
+      if (!subOk) continue;
+      list.push({ p, eff });
     }
 
     list.sort((a, b) => b.eff.pwr - a.eff.pwr);
-    const slice = list.slice(0, 60);
+    const slice = list.slice(0, 100);
 
     grid.innerHTML = slice.map(({ p, eff }) => `
       <div class="sq-pool-card g-${p.grade}" draggable="true" data-pool-pid="${p.id}" title="${p.name} (${p.goleyTeam}) — Çift tık: Kartı Gör">

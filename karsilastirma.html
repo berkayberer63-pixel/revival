@@ -677,7 +677,13 @@
 
         <!-- Sağ Oyuncu Havuzu -->
         <aside class="squad-pool">
-          <div class="squad-box-title">Oyuncu Havuzu</div>
+          <div class="sq-pool-head">
+            <div class="squad-box-title">Oyuncu Havuzu</div>
+            <button id="sqAdvFilterBtn" type="button" class="btn-outline sq-adv-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              Detaylı
+            </button>
+          </div>
           <input type="text" id="sqSearch" class="sq-search-input" placeholder="Oyuncu ara..." autocomplete="off" />
 
           <div class="sq-pool-toggles">
@@ -726,6 +732,87 @@
             <span class="level-label">SEVİYE</span>
             <input type="range" id="sqLevelSlider" min="0" max="25" value="0" />
             <span class="level-badge" id="sqLevelVal">0</span>
+          </div>
+
+          <div id="sqAdvFilterPanel" class="adv-filter-panel sq-adv-filter-panel hidden">
+            <div class="adv-grid sq-adv-grid">
+              <div class="adv-item adv-range-item" data-sq-main-stat="ofa">
+                <div class="adv-range-head"><label>OFA</label><span class="adv-range-val">0 – 150</span></div>
+                <div class="dual-range">
+                  <div class="dual-range-track"></div>
+                  <div class="dual-range-fill"></div>
+                  <input type="range" class="dual-range-input dual-range-min" min="0" max="150" value="0" aria-label="OFA Min" />
+                  <input type="range" class="dual-range-input dual-range-max" min="0" max="150" value="150" aria-label="OFA Max" />
+                </div>
+              </div>
+              <div class="adv-item adv-range-item" data-sq-main-stat="def">
+                <div class="adv-range-head"><label>DEF</label><span class="adv-range-val">0 – 150</span></div>
+                <div class="dual-range">
+                  <div class="dual-range-track"></div>
+                  <div class="dual-range-fill"></div>
+                  <input type="range" class="dual-range-input dual-range-min" min="0" max="150" value="0" aria-label="DEF Min" />
+                  <input type="range" class="dual-range-input dual-range-max" min="0" max="150" value="150" aria-label="DEF Max" />
+                </div>
+              </div>
+              <div class="adv-item adv-range-item" data-sq-main-stat="guc">
+                <div class="adv-range-head"><label>GÜÇ</label><span class="adv-range-val">0 – 150</span></div>
+                <div class="dual-range">
+                  <div class="dual-range-track"></div>
+                  <div class="dual-range-fill"></div>
+                  <input type="range" class="dual-range-input dual-range-min" min="0" max="150" value="0" aria-label="GÜÇ Min" />
+                  <input type="range" class="dual-range-input dual-range-max" min="0" max="150" value="150" aria-label="GÜÇ Max" />
+                </div>
+              </div>
+              <div class="adv-item adv-range-item" data-sq-main-stat="hiz">
+                <div class="adv-range-head"><label>HIZ</label><span class="adv-range-val">0 – 150</span></div>
+                <div class="dual-range">
+                  <div class="dual-range-track"></div>
+                  <div class="dual-range-fill"></div>
+                  <input type="range" class="dual-range-input dual-range-min" min="0" max="150" value="0" aria-label="HIZ Min" />
+                  <input type="range" class="dual-range-input dual-range-max" min="0" max="150" value="150" aria-label="HIZ Max" />
+                </div>
+              </div>
+              <div class="adv-item adv-range-item" data-sq-main-stat="tek">
+                <div class="adv-range-head"><label>TEK</label><span class="adv-range-val">0 – 150</span></div>
+                <div class="dual-range">
+                  <div class="dual-range-track"></div>
+                  <div class="dual-range-fill"></div>
+                  <input type="range" class="dual-range-input dual-range-min" min="0" max="150" value="0" aria-label="TEK Min" />
+                  <input type="range" class="dual-range-input dual-range-max" min="0" max="150" value="150" aria-label="TEK Max" />
+                </div>
+              </div>
+              <div class="adv-item adv-range-item" data-sq-main-stat="zhn">
+                <div class="adv-range-head"><label>ZHN</label><span class="adv-range-val">0 – 150</span></div>
+                <div class="dual-range">
+                  <div class="dual-range-track"></div>
+                  <div class="dual-range-fill"></div>
+                  <input type="range" class="dual-range-input dual-range-min" min="0" max="150" value="0" aria-label="ZHN Min" />
+                  <input type="range" class="dual-range-input dual-range-max" min="0" max="150" value="150" aria-label="ZHN Max" />
+                </div>
+              </div>
+              <div class="adv-item">
+                <label>Hava Durumu</label>
+                <select id="sqWeatherSelect" class="filter-select">
+                  <option value="">Tümü</option>
+                  <option value="Sunny">☀️ Güneşli</option>
+                  <option value="Rainy">🌧️ Yağmurlu</option>
+                  <option value="Snow">❄️ Karlı</option>
+                  <option value="Cloudy">☁️ Bulutlu</option>
+                  <option value="None">➖ Yok</option>
+                </select>
+              </div>
+              <div class="adv-item adv-actions">
+                <button id="sqResetAdvBtn" type="button" class="btn-reset">Filtreleri Sıfırla</button>
+              </div>
+            </div>
+            <div class="adv-skill-section">
+              <div class="adv-sub-title">Yetenekler <small>(çoklu seçim yapılabilir)</small></div>
+              <div id="sqAdvSkillPills" class="adv-skill-pills"></div>
+            </div>
+            <div class="adv-sub-section">
+              <div class="adv-sub-title">Alt Değerler <small>(Min – Max aralık)</small></div>
+              <div id="sqAdvSubGrid" class="adv-sub-grid sq-adv-sub-grid"></div>
+            </div>
           </div>
 
           <div id="sqPoolGrid" class="sq-pool-grid"></div>
