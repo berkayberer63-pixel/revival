@@ -89,6 +89,7 @@
   const playerDetailEquip = new Map(); // playerId -> { cle, leg, arm }
 
   // Active Filters
+  const STAT_RANGE_MAX = 150;
   const state = {
     search: "",
     team: "",
@@ -100,12 +101,19 @@
     skills: new Set(),
     favOnly: false,
     minOfa: 0,
+    maxOfa: STAT_RANGE_MAX,
     minDef: 0,
+    maxDef: STAT_RANGE_MAX,
     minGuc: 0,
+    maxGuc: STAT_RANGE_MAX,
     minHiz: 0,
+    maxHiz: STAT_RANGE_MAX,
     minTek: 0,
+    maxTek: STAT_RANGE_MAX,
     minZhn: 0,
+    maxZhn: STAT_RANGE_MAX,
     minSub: new Array(21).fill(0),
+    maxSub: new Array(21).fill(STAT_RANGE_MAX),
     weather: "",
     level: 0,
     // Seçili amblem: { team, year, stars, league, bonus:{ATT,DEF,POW,SPD,TEC,MEN} }
@@ -197,12 +205,6 @@
   const sortSelect = document.getElementById("sortSelect");
   const advFilterBtn = document.getElementById("advFilterBtn");
   const advFilterPanel = document.getElementById("advFilterPanel");
-  const minOfaInput = document.getElementById("minOfa");
-  const minDefInput = document.getElementById("minDef");
-  const minGucInput = document.getElementById("minGuc");
-  const minHizInput = document.getElementById("minHiz");
-  const minTekInput = document.getElementById("minTek");
-  const minZhnInput = document.getElementById("minZhn");
   const weatherSelect = document.getElementById("weatherSelect");
   const resetAllBtn = document.getElementById("resetAllBtn");
   const levelSlider = document.getElementById("levelSlider");
@@ -653,16 +655,24 @@
 
       const eff = getEffectiveStats(p);
       if (state.minOfa > 0 && eff.ofa < state.minOfa) continue;
+      if (state.maxOfa < STAT_RANGE_MAX && eff.ofa > state.maxOfa) continue;
       if (state.minDef > 0 && eff.def < state.minDef) continue;
+      if (state.maxDef < STAT_RANGE_MAX && eff.def > state.maxDef) continue;
       if (state.minGuc > 0 && eff.guc < state.minGuc) continue;
+      if (state.maxGuc < STAT_RANGE_MAX && eff.guc > state.maxGuc) continue;
       if (state.minHiz > 0 && eff.hiz < state.minHiz) continue;
+      if (state.maxHiz < STAT_RANGE_MAX && eff.hiz > state.maxHiz) continue;
       if (state.minTek > 0 && eff.tek < state.minTek) continue;
+      if (state.maxTek < STAT_RANGE_MAX && eff.tek > state.maxTek) continue;
       if (state.minZhn > 0 && eff.zhn < state.minZhn) continue;
+      if (state.maxZhn < STAT_RANGE_MAX && eff.zhn > state.maxZhn) continue;
 
       let subOk = true;
       for (let si = 0; si < state.minSub.length; si++) {
-        const mv = state.minSub[si];
-        if (mv > 0 && (eff.sub[si] || 0) < mv) {
+        const mn = state.minSub[si];
+        const mx = state.maxSub[si];
+        const sv = eff.sub[si] || 0;
+        if ((mn > 0 && sv < mn) || (mx < STAT_RANGE_MAX && sv > mx)) {
           subOk = false;
           break;
         }
@@ -1329,20 +1339,71 @@
       advFilterBtn.classList.toggle("active");
     });
 
-    const numInputs = [
-      [minOfaInput, "minOfa"],
-      [minDefInput, "minDef"],
-      [minGucInput, "minGuc"],
-      [minHizInput, "minHiz"],
-      [minTekInput, "minTek"],
-      [minZhnInput, "minZhn"]
-    ];
-    for (const [el, key] of numInputs) {
-      el.addEventListener("input", () => {
-        state[key] = parseInt(el.value, 10) || 0;
-        applyFiltersDebounced();
+    function updateDualRangeUI(itemEl, minVal, maxVal) {
+      const fill = itemEl.querySelector(".dual-range-fill");
+      const valEl = itemEl.querySelector(".adv-range-val");
+      const minInput = itemEl.querySelector(".dual-range-min");
+      if (fill) {
+        fill.style.left = `${(minVal / STAT_RANGE_MAX) * 100}%`;
+        fill.style.width = `${((maxVal - minVal) / STAT_RANGE_MAX) * 100}%`;
+      }
+      if (valEl) {
+        valEl.textContent = `${minVal} – ${maxVal}`;
+      }
+      itemEl.classList.toggle("is-filtered", minVal > 0 || maxVal < STAT_RANGE_MAX);
+      if (minInput) {
+        minInput.style.zIndex = minVal > STAT_RANGE_MAX - 15 ? "4" : "2";
+      }
+    }
+
+    function bindDualRangeItem(itemEl, onChange) {
+      const minInput = itemEl.querySelector(".dual-range-min");
+      const maxInput = itemEl.querySelector(".dual-range-max");
+      if (!minInput || !maxInput) return;
+
+      updateDualRangeUI(itemEl, 0, STAT_RANGE_MAX);
+
+      minInput.addEventListener("input", () => {
+        let minVal = parseInt(minInput.value, 10) || 0;
+        const maxVal = parseInt(maxInput.value, 10) || 0;
+        if (minVal > maxVal) {
+          minVal = maxVal;
+          minInput.value = String(minVal);
+        }
+        updateDualRangeUI(itemEl, minVal, maxVal);
+        onChange(minVal, maxVal);
+      });
+
+      maxInput.addEventListener("input", () => {
+        const minVal = parseInt(minInput.value, 10) || 0;
+        let maxVal = parseInt(maxInput.value, 10) || 0;
+        if (maxVal < minVal) {
+          maxVal = minVal;
+          maxInput.value = String(maxVal);
+        }
+        updateDualRangeUI(itemEl, minVal, maxVal);
+        onChange(minVal, maxVal);
       });
     }
+
+    const MAIN_STAT_RANGE_KEYS = {
+      ofa: ["minOfa", "maxOfa"],
+      def: ["minDef", "maxDef"],
+      guc: ["minGuc", "maxGuc"],
+      hiz: ["minHiz", "maxHiz"],
+      tek: ["minTek", "maxTek"],
+      zhn: ["minZhn", "maxZhn"]
+    };
+    document.querySelectorAll(".adv-range-item[data-main-stat]").forEach((itemEl) => {
+      const pair = MAIN_STAT_RANGE_KEYS[itemEl.dataset.mainStat];
+      if (!pair) return;
+      const [minKey, maxKey] = pair;
+      bindDualRangeItem(itemEl, (mn, mx) => {
+        state[minKey] = mn;
+        state[maxKey] = mx;
+        applyFiltersDebounced();
+      });
+    });
 
     weatherSelect.addEventListener("change", () => {
       state.weather = weatherSelect.value;
@@ -1369,16 +1430,21 @@
     const advSubGrid = document.getElementById("advSubGrid");
     if (advSubGrid && advSubGrid.children.length === 0) {
       advSubGrid.innerHTML = SUB_STAT_NAMES.map((st) => `
-        <div class="adv-item">
-          <label>${st.name}</label>
-          <input type="number" class="min-sub-input" data-sub-idx="${st.idx}" min="0" max="150" placeholder="0" />
+        <div class="adv-item adv-range-item" data-sub-idx="${st.idx}">
+          <div class="adv-range-head"><label>${st.name}</label><span class="adv-range-val">0 – ${STAT_RANGE_MAX}</span></div>
+          <div class="dual-range">
+            <div class="dual-range-track"></div>
+            <div class="dual-range-fill"></div>
+            <input type="range" class="dual-range-input dual-range-min" min="0" max="${STAT_RANGE_MAX}" value="0" aria-label="${st.name} Min" />
+            <input type="range" class="dual-range-input dual-range-max" min="0" max="${STAT_RANGE_MAX}" value="${STAT_RANGE_MAX}" aria-label="${st.name} Max" />
+          </div>
         </div>
       `).join("");
-      advSubGrid.querySelectorAll(".min-sub-input").forEach((inp) => {
-        inp.addEventListener("input", () => {
-          const si = Number(inp.dataset.subIdx);
-          const v = parseInt(inp.value, 10);
-          state.minSub[si] = (!isNaN(v) && v > 0) ? v : 0;
+      advSubGrid.querySelectorAll(".adv-range-item[data-sub-idx]").forEach((itemEl) => {
+        const si = Number(itemEl.dataset.subIdx);
+        bindDualRangeItem(itemEl, (mn, mx) => {
+          state.minSub[si] = mn;
+          state.maxSub[si] = mx;
           applyFiltersDebounced();
         });
       });
@@ -1394,12 +1460,19 @@
       state.regions.clear();
       state.skills.clear();
       state.minOfa = 0;
+      state.maxOfa = STAT_RANGE_MAX;
       state.minDef = 0;
+      state.maxDef = STAT_RANGE_MAX;
       state.minGuc = 0;
+      state.maxGuc = STAT_RANGE_MAX;
       state.minHiz = 0;
+      state.maxHiz = STAT_RANGE_MAX;
       state.minTek = 0;
+      state.maxTek = STAT_RANGE_MAX;
       state.minZhn = 0;
+      state.maxZhn = STAT_RANGE_MAX;
       state.minSub.fill(0);
+      state.maxSub.fill(STAT_RANGE_MAX);
       state.weather = "";
       state.level = 0;
       state.favOnly = false;
@@ -1417,13 +1490,13 @@
       syncTeamPickerUI("");
       yearSelect.value = "";
       sortSelect.value = "pwr_desc";
-      minOfaInput.value = "";
-      minDefInput.value = "";
-      minGucInput.value = "";
-      minHizInput.value = "";
-      minTekInput.value = "";
-      minZhnInput.value = "";
-      document.querySelectorAll(".min-sub-input").forEach((inp) => { inp.value = ""; });
+      document.querySelectorAll(".adv-range-item").forEach((itemEl) => {
+        const minInput = itemEl.querySelector(".dual-range-min");
+        const maxInput = itemEl.querySelector(".dual-range-max");
+        if (minInput) minInput.value = "0";
+        if (maxInput) maxInput.value = String(STAT_RANGE_MAX);
+        updateDualRangeUI(itemEl, 0, STAT_RANGE_MAX);
+      });
       weatherSelect.value = "";
       levelSlider.value = "0";
       levelValue.textContent = "0";

@@ -194,12 +194,60 @@
 
         <div id="advFilterPanel" class="adv-filter-panel hidden">
           <div class="adv-grid">
-            <div class="adv-item"><label>Min OFA</label><input type="number" id="minOfa" min="1" max="150" placeholder="0" /></div>
-            <div class="adv-item"><label>Min DEF</label><input type="number" id="minDef" min="1" max="150" placeholder="0" /></div>
-            <div class="adv-item"><label>Min GÜÇ</label><input type="number" id="minGuc" min="1" max="150" placeholder="0" /></div>
-            <div class="adv-item"><label>Min HIZ</label><input type="number" id="minHiz" min="1" max="150" placeholder="0" /></div>
-            <div class="adv-item"><label>Min TEK</label><input type="number" id="minTek" min="1" max="150" placeholder="0" /></div>
-            <div class="adv-item"><label>Min ZHN</label><input type="number" id="minZhn" min="1" max="150" placeholder="0" /></div>
+            <div class="adv-item adv-range-item" data-main-stat="ofa">
+              <div class="adv-range-head"><label>OFA</label><span class="adv-range-val">0 – 150</span></div>
+              <div class="dual-range">
+                <div class="dual-range-track"></div>
+                <div class="dual-range-fill"></div>
+                <input type="range" class="dual-range-input dual-range-min" min="0" max="150" value="0" aria-label="OFA Min" />
+                <input type="range" class="dual-range-input dual-range-max" min="0" max="150" value="150" aria-label="OFA Max" />
+              </div>
+            </div>
+            <div class="adv-item adv-range-item" data-main-stat="def">
+              <div class="adv-range-head"><label>DEF</label><span class="adv-range-val">0 – 150</span></div>
+              <div class="dual-range">
+                <div class="dual-range-track"></div>
+                <div class="dual-range-fill"></div>
+                <input type="range" class="dual-range-input dual-range-min" min="0" max="150" value="0" aria-label="DEF Min" />
+                <input type="range" class="dual-range-input dual-range-max" min="0" max="150" value="150" aria-label="DEF Max" />
+              </div>
+            </div>
+            <div class="adv-item adv-range-item" data-main-stat="guc">
+              <div class="adv-range-head"><label>GÜÇ</label><span class="adv-range-val">0 – 150</span></div>
+              <div class="dual-range">
+                <div class="dual-range-track"></div>
+                <div class="dual-range-fill"></div>
+                <input type="range" class="dual-range-input dual-range-min" min="0" max="150" value="0" aria-label="GÜÇ Min" />
+                <input type="range" class="dual-range-input dual-range-max" min="0" max="150" value="150" aria-label="GÜÇ Max" />
+              </div>
+            </div>
+            <div class="adv-item adv-range-item" data-main-stat="hiz">
+              <div class="adv-range-head"><label>HIZ</label><span class="adv-range-val">0 – 150</span></div>
+              <div class="dual-range">
+                <div class="dual-range-track"></div>
+                <div class="dual-range-fill"></div>
+                <input type="range" class="dual-range-input dual-range-min" min="0" max="150" value="0" aria-label="HIZ Min" />
+                <input type="range" class="dual-range-input dual-range-max" min="0" max="150" value="150" aria-label="HIZ Max" />
+              </div>
+            </div>
+            <div class="adv-item adv-range-item" data-main-stat="tek">
+              <div class="adv-range-head"><label>TEK</label><span class="adv-range-val">0 – 150</span></div>
+              <div class="dual-range">
+                <div class="dual-range-track"></div>
+                <div class="dual-range-fill"></div>
+                <input type="range" class="dual-range-input dual-range-min" min="0" max="150" value="0" aria-label="TEK Min" />
+                <input type="range" class="dual-range-input dual-range-max" min="0" max="150" value="150" aria-label="TEK Max" />
+              </div>
+            </div>
+            <div class="adv-item adv-range-item" data-main-stat="zhn">
+              <div class="adv-range-head"><label>ZHN</label><span class="adv-range-val">0 – 150</span></div>
+              <div class="dual-range">
+                <div class="dual-range-track"></div>
+                <div class="dual-range-fill"></div>
+                <input type="range" class="dual-range-input dual-range-min" min="0" max="150" value="0" aria-label="ZHN Min" />
+                <input type="range" class="dual-range-input dual-range-max" min="0" max="150" value="150" aria-label="ZHN Max" />
+              </div>
+            </div>
             <div class="adv-item">
               <label>Hava Durumu</label>
               <select id="weatherSelect" class="filter-select">
@@ -220,7 +268,7 @@
             <div id="advSkillPills" class="adv-skill-pills"></div>
           </div>
           <div class="adv-sub-section">
-            <div class="adv-sub-title">Min Alt Değerler <small>(0 veya boş = filtresiz)</small></div>
+            <div class="adv-sub-title">Alt Değerler <small>(Min – Max aralık)</small></div>
             <div id="advSubGrid" class="adv-sub-grid"></div>
           </div>
         </div>
