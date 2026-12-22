@@ -99,6 +99,7 @@
     grades: new Set(),
     regions: new Set(),
     skills: new Set(),
+    feet: new Set(),
     favOnly: false,
     minOfa: 0,
     maxOfa: STAT_RANGE_MAX,
@@ -595,6 +596,23 @@
       yearSelect.appendChild(opt);
     }
 
+    const advFootPills = document.getElementById("advFootPills");
+    if (advFootPills) {
+      advFootPills.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill[data-foot]");
+        if (!btn) return;
+        const ft = btn.dataset.foot;
+        if (state.feet.has(ft)) {
+          state.feet.delete(ft);
+          btn.classList.remove("active");
+        } else {
+          state.feet.add(ft);
+          btn.classList.add("active");
+        }
+        applyFilters();
+      });
+    }
+
     const advSkillPills = document.getElementById("advSkillPills");
     if (advSkillPills) {
       const sortedSkills = Array.from(skillsSet).sort((a, b) => a.localeCompare(b, "tr"));
@@ -655,6 +673,7 @@
         const skillKey = p.skill || "__NONE__";
         if (!state.skills.has(skillKey)) continue;
       }
+      if (state.feet.size > 0 && !state.feet.has(p.foot || "R")) continue;
 
       const eff = getEffectiveStats(p);
       if (state.minOfa > 0 && eff.ofa < state.minOfa) continue;
@@ -1413,6 +1432,23 @@
       applyFilters();
     });
 
+    const advFootPills = document.getElementById("advFootPills");
+    if (advFootPills) {
+      advFootPills.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill[data-foot]");
+        if (!btn) return;
+        const ft = btn.dataset.foot;
+        if (state.feet.has(ft)) {
+          state.feet.delete(ft);
+          btn.classList.remove("active");
+        } else {
+          state.feet.add(ft);
+          btn.classList.add("active");
+        }
+        applyFilters();
+      });
+    }
+
     const advSkillPills = document.getElementById("advSkillPills");
     if (advSkillPills) {
       advSkillPills.addEventListener("click", (e) => {
@@ -1462,6 +1498,7 @@
       state.grades.clear();
       state.regions.clear();
       state.skills.clear();
+      state.feet.clear();
       state.minOfa = 0;
       state.maxOfa = STAT_RANGE_MAX;
       state.minDef = 0;

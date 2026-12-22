@@ -5094,3 +5094,52 @@ body.theme-dark .sq-pool-row:hover {
   color: var(--text-muted);
   font-size: 0.85rem;
 }
+
+/* Detaylı Filtre: Kullandığı Ayak */
+.adv-foot-section {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+.adv-foot-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill-foot {
+  border-color: rgba(16, 185, 129, 0.45);
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.pill-foot:hover {
+  border-color: #10b981;
+  color: var(--text-main);
+}
+
+.pill-foot.active {
+  background: #059669;
+  border-color: #10b981;
+  color: #fff;
+}
+
+body.theme-dark .pill-foot {
+  background: rgba(30, 41, 59, 0.75);
+  color: #cbd5e1;
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+body.theme-dark .pill-foot:hover {
+  border-color: #34d399;
+  color: #fff;
+}
+
+body.theme-dark .pill-foot.active {
+  background: #059669;
+  border-color: #34d399;
+  color: #fff;
+}
