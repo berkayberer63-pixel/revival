@@ -3967,20 +3967,27 @@
         </div>
       `;
     }
+    const fallbackSvg = `
+      <div class="rc-portrait-fallback" ${p.modelId ? 'style="display:none;"' : ""}>
+        <svg viewBox="0 0 120 130" width="128" height="140" fill="none">
+          <circle cx="60" cy="34" r="22" fill="rgba(255,255,255,0.86)" stroke="#0f172a" stroke-width="3"/>
+          <path d="M26 62L8 82L22 96L36 84V124H84V84L98 96L112 82L94 62H76C73 70 67 74 60 74C53 74 47 70 44 62H26Z" fill="rgba(255,255,255,0.86)" stroke="#0f172a" stroke-width="3"/>
+          <text x="60" y="106" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">${p.number || ""}</text>
+        </svg>
+      </div>
+    `;
+    const imgHtml = p.modelId
+      ? `<img class="rc-portrait-img" src="assets/players/${p.modelId}.png" alt="${p.name}" loading="lazy" decoding="async" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';" />`
+      : "";
     return `
       <div class="rc-portrait-wrap">
-        <div class="rc-portrait-fallback">
-          <svg viewBox="0 0 120 130" width="128" height="140" fill="none">
-            <circle cx="60" cy="34" r="22" fill="rgba(255,255,255,0.86)" stroke="#0f172a" stroke-width="3"/>
-            <path d="M26 62L8 82L22 96L36 84V124H84V84L98 96L112 82L94 62H76C73 70 67 74 60 74C53 74 47 70 44 62H26Z" fill="rgba(255,255,255,0.86)" stroke="#0f172a" stroke-width="3"/>
-            <text x="60" y="106" text-anchor="middle" font-size="22" font-weight="900" fill="#0f172a">${p.number || ""}</text>
-          </svg>
-        </div>
+        ${imgHtml}
+        ${fallbackSvg}
       </div>
     `;
   }
 
-  function renderRevivalCardFrontHtml(p, eff) {
+  function renderRevivalCardFrontHtml(p, eff, lvl = 0) {
     const yrShort = String(p.year).length === 4 ? String(p.year).slice(2) : String(p.year);
     const gradeLabel = GRADE_LABELS[p.grade] || p.grade;
     const roleGroup = getRoleGroupName(p.role);
@@ -3996,7 +4003,7 @@
 
     const barsHtml = mainStats.map((st) => {
       const pct = Math.max(4, Math.min(100, Math.round((st.val / 125) * 100)));
-      const valCls = st.val >= 60 ? "rc-stat-val-hot" : "";
+      const valCls = getStatClass(st.val);
       return `
         <div class="rc-stat-row">
           <span class="rc-stat-lbl">${st.label}</span>
@@ -4013,11 +4020,26 @@
       ? `<img src="assets/emblems/${embIcon}" alt="${p.team}" class="rc-crest-img" />`
       : `<span>${p.team || "RVL"}</span>`;
 
+    const isStatsBoosted =
+      lvl > 0 ||
+      eff.ofa !== p.ofa ||
+      eff.def !== p.def ||
+      eff.guc !== p.guc ||
+      eff.hiz !== p.hiz ||
+      eff.tek !== p.tek ||
+      eff.zhn !== p.zhn;
+
     return `
-      <div class="revival-card rc-grade-${p.grade}">
+      <div class="revival-card rc-grade-${p.grade}${p.id ? " rc-img-loading" : " rc-img-fallback"}${isStatsBoosted ? " rc-stats-boosted" : ""}">
+        <div class="rc-inner-frame" aria-hidden="true"></div>
+        ${p.id ? `<img class="rc-official-card-img" src="https://assets.playrevival.co/tracker/v1/card/${p.id}.webp" alt="${p.name}" width="250" height="364" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="const c=this.closest('.revival-card');if(c){c.classList.remove('rc-img-loading');c.classList.add('rc-img-loaded');}" onerror="const c=this.closest('.revival-card');if(c){c.classList.remove('rc-img-loading');c.classList.add('rc-img-fallback');}this.remove();" />` : ""}
+        <div class="rc-fx-layer" aria-hidden="true"></div>
+        <div class="rc-glare" aria-hidden="true"></div>
+        ${lvl > 0 ? `<div class="rc-lv-badge">Lv.${lvl}</div>` : ""}
         <div class="rc-hero">
           <div class="rc-top-grade">${gradeLabel}</div>
           <div class="rc-sunburst"></div>
+          <div class="rc-stars" aria-hidden="true"></div>
           <div class="rc-gloss"></div>
           ${p.grade === "Master" ? `<div class="holo-hex"></div><div class="holo-shine"></div>` : ""}
           <div class="rc-pos-block">
@@ -4110,7 +4132,7 @@
       <div class="pair-compare-card-col">
         <div class="flip-card-scene pair-cmp-flip" title="Tıklayıp çevir">
           <div class="flip-card-inner">
-            <div class="flip-card-face flip-card-front">${renderRevivalCardFrontHtml(p, eff)}</div>
+            <div class="flip-card-face flip-card-front">${renderRevivalCardFrontHtml(p, eff, lvl)}</div>
             <div class="flip-card-face flip-card-back">${renderGoleyCardHtml(p, eff, lvl)}</div>
           </div>
         </div>
@@ -4147,13 +4169,38 @@
       if (e.target === overlay) closePairCompareOverlay();
     });
     overlay.querySelectorAll(".pair-compare-card-col").forEach((col) => {
+      const sceneEl = col.querySelector(".pair-cmp-flip");
       const inner = col.querySelector(".flip-card-inner");
       const flip = () => inner.classList.toggle("is-flipped");
-      col.querySelector(".pair-cmp-flip").addEventListener("click", flip);
+      sceneEl.addEventListener("click", flip);
       col.querySelector(".pair-cmp-flip-btn").addEventListener("click", flip);
+      attachCard3DTilt(sceneEl, null);
     });
 
     document.body.appendChild(overlay);
+  }
+
+  function attachCard3DTilt(sceneEl, isDraggingFn) {
+    if (!sceneEl) return;
+    sceneEl.addEventListener("pointermove", (e) => {
+      if (isDraggingFn && isDraggingFn()) return;
+      const rect = sceneEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = (e.clientX - rect.left) / rect.width - 0.5;
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+      sceneEl.style.setProperty("--tilt-rx", `${(-ny * 18).toFixed(2)}deg`);
+      sceneEl.style.setProperty("--tilt-ry", `${(nx * 22).toFixed(2)}deg`);
+      sceneEl.style.setProperty("--glare-x", `${((nx + 0.5) * 100).toFixed(1)}%`);
+      sceneEl.style.setProperty("--glare-y", `${((ny + 0.5) * 100).toFixed(1)}%`);
+      sceneEl.style.setProperty("--glare-o", "1");
+    });
+    const resetTilt = () => {
+      sceneEl.style.setProperty("--tilt-rx", "0deg");
+      sceneEl.style.setProperty("--tilt-ry", "0deg");
+      sceneEl.style.setProperty("--glare-o", "0");
+    };
+    sceneEl.addEventListener("pointerleave", resetTilt);
+    sceneEl.addEventListener("pointercancel", resetTilt);
   }
 
   function openSquadCardModal(p, equipIds = null, levelOverride = null) {
@@ -4231,10 +4278,12 @@
     let maxX = 0;
     let maxY = 0;
     let sceneW = 288;
-    let sceneH = 468;
+    let sceneH = 420;
     let cachedOthers = [];
     let lastGlowTarget = null;
     let rafId = 0;
+
+    attachCard3DTilt(scene, () => dragging);
 
     const findCachedOverlap = (x, y) => {
       const area1 = sceneW * sceneH;
