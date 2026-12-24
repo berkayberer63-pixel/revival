@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="theme-light.min.css" />
 </head>
 <body data-page="privacy">
-  <script>try{if(localStorage.getItem("rvl_color_mode")==="dark")document.body.classList.add("theme-dark");if(localStorage.getItem("rvl_no_anim")==="1")document.body.classList.add("no-anim");}catch(_){}</script>
+  <script>try{if(localStorage.getItem("rvl_color_mode")==="dark")document.body.classList.add("theme-dark");if(localStorage.getItem("rvl_no_anim_v2")==="1")document.body.classList.add("no-anim");}catch(_){}</script>
   <!-- Top Navbar -->
   <header class="navbar">
     <div class="nav-container">
@@ -131,7 +131,7 @@
       }
       applyMode(saved);
 
-      const savedOff = localStorage.getItem("rvl_no_anim") === "1";
+      const savedOff = localStorage.getItem("rvl_no_anim_v2") === "1";
       const applyAnim = (isOff) => {
         document.body.classList.toggle("no-anim", isOff);
         window.__rvlPauseBg = isOff;
@@ -151,7 +151,7 @@
         bgSelect.insertAdjacentElement("beforebegin", aBtn);
         aBtn.addEventListener("click", () => {
           const nextOff = !document.body.classList.contains("no-anim");
-          localStorage.setItem("rvl_no_anim", nextOff ? "1" : "0");
+          localStorage.setItem("rvl_no_anim_v2", nextOff ? "1" : "0");
           applyAnim(nextOff);
         });
       }

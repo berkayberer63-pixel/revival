@@ -2068,7 +2068,7 @@
   }
 
   function initAnimMode() {
-    const savedOff = localStorage.getItem("rvl_no_anim") === "1";
+    const savedOff = localStorage.getItem("rvl_no_anim_v2") === "1";
     const applyAnimMode = (isOff) => {
       document.body.classList.toggle("no-anim", isOff);
       window.__rvlPauseBg = isOff;
@@ -2091,7 +2091,7 @@
       navLeft.appendChild(btn);
       btn.addEventListener("click", () => {
         const nextOff = !document.body.classList.contains("no-anim");
-        localStorage.setItem("rvl_no_anim", nextOff ? "1" : "0");
+        localStorage.setItem("rvl_no_anim_v2", nextOff ? "1" : "0");
         applyAnimMode(nextOff);
       });
     }
