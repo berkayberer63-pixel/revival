@@ -701,7 +701,11 @@ body.theme-dark .radar-card,
 body.theme-dark .modal-box,
 body.theme-dark .home-hero,
 body.theme-dark .home-theme-banner,
-body.theme-dark .home-nav-card {
+body.theme-dark .home-nav-card,
+body.theme-dark .rvl-emb-deck,
+body.theme-dark .rvl-eq-deck,
+body.theme-dark .pk-card,
+body.theme-dark .div-card {
   background: var(--bg-card-glass) !important;
   border-color: var(--border-color) !important;
 }
@@ -840,6 +844,8 @@ body.theme-dark .detail-row td {
 
 body.theme-dark .players-table thead th,
 body.theme-dark .players-table thead tr,
+body.theme-dark .sq-pool-table thead th,
+body.theme-dark .sq-pool-table thead tr,
 body.theme-dark .cmp-table thead th {
   background: var(--bg-card-alt);
   color: var(--text-muted);
@@ -860,7 +866,7 @@ body.theme-dark .stat-c {
 }
 
 body.theme-dark .level-badge {
-  background: #1a271c;
+  background: #141417;
   border-color: var(--border-color);
   color: var(--text-main);
 }
@@ -868,7 +874,7 @@ body.theme-dark .level-badge {
 body.theme-dark .emb-staff-chip,
 body.theme-dark .eq-tag,
 body.theme-dark .cmp-chip {
-  background: #1a271c;
+  background: #141417;
   border-color: var(--border-color);
   color: var(--text-main);
 }
@@ -879,12 +885,12 @@ body.theme-dark .cmp-chip button:hover {
   color: #f87171;
 }
 body.theme-dark .btn-compare-clear {
-  background: #1a271c;
+  background: #141417;
   border-color: var(--border-color);
   color: var(--text-main);
 }
 body.theme-dark .btn-compare-clear:hover {
-  background: #243526;
+  background: #1f1f24;
   border-color: var(--accent);
 }
 body.theme-dark .cmp-details-title,
@@ -1046,42 +1052,42 @@ body.theme-dark .stat-d {
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
 }
 body.theme-dark .modal-card {
-  background: #131e15 !important;
-  border: 1.5px solid rgba(156, 172, 84, 0.38) !important;
+  background: #0a0a0b !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85) !important;
-  color: #f8f8ff !important;
+  color: #e4e4e7 !important;
 }
 body.theme-dark .modal-subtitle {
-  color: #c8d6c6 !important;
+  color: #a1a1aa !important;
 }
 body.theme-dark .emb-eff-row {
-  background: #1a271c !important;
-  border-color: rgba(156, 172, 84, 0.25) !important;
-  color: #e2ebe2 !important;
+  background: #141417 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #e4e4e7 !important;
 }
 body.theme-dark .emb-eff-row.active {
-  background: rgba(156, 172, 84, 0.22) !important;
-  border-color: #9cac54 !important;
-  color: #f8f8ff !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: #d4d4d8 !important;
+  color: #ffffff !important;
 }
 body.theme-dark .emb-total-cell {
-  background: #1a271c !important;
-  border-color: rgba(156, 172, 84, 0.28) !important;
+  background: #141417 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
 }
 body.theme-dark .emb-total-label {
-  color: #cbd5e1 !important;
+  color: #a1a1aa !important;
 }
 body.theme-dark .emb-total-full {
-  color: #4ade80 !important;
+  color: #89b482 !important;
 }
 body.theme-dark .emb-rules {
-  background: #1a271c !important;
-  border-color: rgba(156, 172, 84, 0.28) !important;
-  color: #dce7dc !important;
+  background: #141417 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #d4d4d8 !important;
 }
 
 body.theme-dark ::-webkit-scrollbar-thumb {
-  background: rgba(156, 172, 84, 0.35);
+  background: rgba(255, 255, 255, 0.2);
   border-color: var(--bg-body);
 }
 
@@ -1338,6 +1344,24 @@ body.theme-dark ::-webkit-scrollbar-thumb {
   border-color: #ffffff !important;
   color: #ffffff !important;
   font-weight: 800;
+}
+
+body.theme-dark .emb-game-body {
+  background: #0a0a0b !important;
+}
+body.theme-dark .emb-game-card .emb-bar-track {
+  background: #161619 !important;
+}
+body.theme-dark .emb-game-card .emb-mode-switch,
+body.theme-dark .emb-game-card .emb-year-select,
+body.theme-dark .emb-game-card .emb-star-btn {
+  background: #141417 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+body.theme-dark .emb-game-card .emb-staff-pill {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #d4d4d8 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
 }
 
 /* 1★ Normal */

@@ -2519,7 +2519,7 @@ body[data-page="squad"] .main-container {
 }
 
 body.theme-dark .sq-pool-grid {
-  background: #121b13;
+  background: var(--bg-card);
 }
 
 .sq-pool-card {
@@ -5272,7 +5272,7 @@ body.theme-dark .sq-pool-table .grade-Master {
 }
 
 body.theme-dark .sq-pool-row:hover {
-  background: rgba(129, 140, 248, 0.12);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .sq-pool-empty {
