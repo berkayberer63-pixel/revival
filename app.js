@@ -596,23 +596,6 @@
       yearSelect.appendChild(opt);
     }
 
-    const advFootPills = document.getElementById("advFootPills");
-    if (advFootPills) {
-      advFootPills.addEventListener("click", (e) => {
-        const btn = e.target.closest(".pill[data-foot]");
-        if (!btn) return;
-        const ft = btn.dataset.foot;
-        if (state.feet.has(ft)) {
-          state.feet.delete(ft);
-          btn.classList.remove("active");
-        } else {
-          state.feet.add(ft);
-          btn.classList.add("active");
-        }
-        applyFilters();
-      });
-    }
-
     const advSkillPills = document.getElementById("advSkillPills");
     if (advSkillPills) {
       const sortedSkills = Array.from(skillsSet).sort((a, b) => a.localeCompare(b, "tr"));
@@ -3359,6 +3342,7 @@
     sort: "pwr_desc",
     weather: "",
     skills: new Set(),
+    feet: new Set(),
     minOfa: 0, maxOfa: STAT_RANGE_MAX,
     minDef: 0, maxDef: STAT_RANGE_MAX,
     minGuc: 0, maxGuc: STAT_RANGE_MAX,
@@ -3808,6 +3792,23 @@
       });
     }
 
+    const sqAdvFootPills = document.getElementById("sqAdvFootPills");
+    if (sqAdvFootPills) {
+      sqAdvFootPills.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill[data-foot]");
+        if (!btn) return;
+        const ft = btn.dataset.foot;
+        if (sqState.feet.has(ft)) {
+          sqState.feet.delete(ft);
+          btn.classList.remove("active");
+        } else {
+          sqState.feet.add(ft);
+          btn.classList.add("active");
+        }
+        renderSquadPool();
+      });
+    }
+
     const sqAdvSkillPills = document.getElementById("sqAdvSkillPills");
     if (sqAdvSkillPills) {
       sqAdvSkillPills.addEventListener("click", (e) => {
@@ -3854,6 +3855,7 @@
         sqState.sort = "pwr_desc";
         sqState.weather = "";
         sqState.skills.clear();
+        sqState.feet.clear();
         sqState.minOfa = 0; sqState.maxOfa = STAT_RANGE_MAX;
         sqState.minDef = 0; sqState.maxDef = STAT_RANGE_MAX;
         sqState.minGuc = 0; sqState.maxGuc = STAT_RANGE_MAX;
@@ -3863,6 +3865,9 @@
         sqState.minSub.fill(0);
         sqState.maxSub.fill(STAT_RANGE_MAX);
         if (sqWeatherSelect) sqWeatherSelect.value = "";
+        if (sqAdvFootPills) {
+          sqAdvFootPills.querySelectorAll(".pill.active").forEach((b) => b.classList.remove("active"));
+        }
         if (sqAdvSkillPills) {
           sqAdvSkillPills.querySelectorAll(".pill.active").forEach((b) => b.classList.remove("active"));
         }
@@ -4633,6 +4638,7 @@
       if (sqState.grade && p.grade !== sqState.grade) continue;
       if (sqState.year && String(p.year) !== sqState.year) continue;
       if (sqState.weather && p.weather !== sqState.weather) continue;
+      if (sqState.feet.size > 0 && !sqState.feet.has(p.foot || "R")) continue;
       if (sqState.skills.size > 0) {
         const skillKey = p.skill || "__NONE__";
         if (!sqState.skills.has(skillKey)) continue;
