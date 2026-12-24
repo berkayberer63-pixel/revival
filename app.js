@@ -863,6 +863,98 @@
     `;
   }
 
+  const liveCardStatsCache = new Map();
+  const LIVE_STATS_TTL_MS = 15 * 60 * 1000;
+
+  function renderLiveCardStatsHtml(pid, data) {
+    if (!data || data.error) {
+      return `
+        <div class="dls-section">
+          <div class="dls-title">Canlı Kadro &amp; Pazar Verisi</div>
+          <p class="dls-empty">Canlı veri şu an alınamadı. <a href="https://stats.playrevival.co/cards/${pid}" target="_blank" rel="noopener">Revival Stats'ta aç ↗</a></p>
+        </div>
+      `;
+    }
+    const u = data.usage || {};
+    const m = data.market || {};
+    let marketHtml = "";
+    if (m.hasSales && m.linePath) {
+      const isDown = (m.change7d || "").includes("−") || (m.change7d || "").includes("-");
+      const isUp = (m.change7d || "").includes("+");
+      const trendCls = isDown ? "dls-trend-down" : (isUp ? "dls-trend-up" : "");
+      const gradId = `dls-fill-${pid}`;
+      marketHtml = `
+        <div class="dls-price-head">
+          <span class="dls-price-val">${m.latestPrice}</span>
+          <span class="dls-price-lbl">${m.latestLabel}</span>
+          ${m.change7d ? `<span class="dls-trend ${trendCls}">${m.change7d}</span>` : ""}
+        </div>
+        <div class="dls-chart-grid">
+          <div class="dls-chart-y"><span>${m.maxPrice}</span><span>${m.minPrice}</span></div>
+          <svg viewBox="0 0 600 160" class="dls-chart-svg" preserveAspectRatio="none" role="img" aria-label="Son 90 gün satış fiyatı">
+            <defs>
+              <linearGradient id="${gradId}" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="var(--accent, #22c55e)" stop-opacity="0.28"></stop>
+                <stop offset="1" stop-color="var(--accent, #22c55e)" stop-opacity="0"></stop>
+              </linearGradient>
+            </defs>
+            <path d="${m.areaPath}" fill="url(#${gradId})"></path>
+            <path d="${m.linePath}" fill="none" stroke="var(--accent, #22c55e)" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+          </svg>
+          <span></span>
+          <div class="dls-chart-x"><span>${m.startDate}</span><span>${m.endDate}</span></div>
+        </div>
+        ${m.salesSummary ? `<p class="dls-meta">${m.salesSummary}</p>` : ""}
+      `;
+    } else {
+      marketHtml = `<p class="dls-empty">${m.message || "Son 90 günde bu kart pazarda satılmadı."}</p>`;
+    }
+
+    return `
+      <div class="dls-section">
+        <div class="dls-title">Kadrolarda Kullanım</div>
+        <div class="dls-usage-grid">
+          <div class="dls-stat-box">
+            <span class="dls-stat-lbl">Kadrolarda (30 Gün)</span>
+            <strong class="dls-stat-pct">${u.totalPct || "—"}</strong>
+            <span class="dls-stat-sub">${u.totalCount || "—"}</span>
+          </div>
+          <div class="dls-stat-box">
+            <span class="dls-stat-lbl">İlk 100 Oyuncuda</span>
+            <strong class="dls-stat-pct">${u.top100Pct || "—"}</strong>
+            <span class="dls-stat-sub">${u.top100Count || "—"}</span>
+          </div>
+        </div>
+        ${u.season || u.updated ? `<p class="dls-meta">${u.season}${u.season && u.updated ? " · " : ""}${u.updated}</p>` : ""}
+      </div>
+      <div class="dls-section">
+        <div class="dls-title">Pazar Fiyatı (Son 90 Gün)</div>
+        ${marketHtml}
+      </div>
+    `;
+  }
+
+  async function loadLiveStatsForOpenDetail(pid) {
+    const box = playersTableBody.querySelector(`.detail-live-stats[data-live-stats-pid="${pid}"]`);
+    if (!box) return;
+    const cached = liveCardStatsCache.get(String(pid));
+    if (cached && (Date.now() - cached.ts) < LIVE_STATS_TTL_MS) {
+      box.innerHTML = renderLiveCardStatsHtml(pid, cached.data);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/card-stats?id=${encodeURIComponent(pid)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      liveCardStatsCache.set(String(pid), { ts: Date.now(), data });
+      const currentBox = playersTableBody.querySelector(`.detail-live-stats[data-live-stats-pid="${pid}"]`);
+      if (currentBox) currentBox.innerHTML = renderLiveCardStatsHtml(pid, data);
+    } catch (_) {
+      const currentBox = playersTableBody.querySelector(`.detail-live-stats[data-live-stats-pid="${pid}"]`);
+      if (currentBox) currentBox.innerHTML = renderLiveCardStatsHtml(pid, { error: true });
+    }
+  }
+
   function buildDetailRowHtml(p) {
     const detEq = playerDetailEquip.get(p.id) || { cle: "", leg: "", arm: "" };
     const detEff = getEffectiveStats(p, state.level, detEq);
@@ -911,6 +1003,10 @@
                 ${detEff.activeSet ? `<div class="sq-equip-set-badge">✨ Set Aktif: ${detEff.activeSet.name} (Tüm ekipmana +1)</div>` : ""}
               </div>
             </div>
+
+            <div class="detail-live-stats" data-live-stats-pid="${p.id}">
+              <div class="dls-loading">Kadro &amp; pazar verileri yükleniyor...</div>
+            </div>
           </div>
         </td>
       </tr>
@@ -934,6 +1030,7 @@
     expandedCardId = cid;
     row.classList.add("expanded");
     row.insertAdjacentHTML("afterend", buildDetailRowHtml(found));
+    loadLiveStatsForOpenDetail(found.id);
   }
 
   // Render Table & Pagination
@@ -1010,6 +1107,7 @@
 
     playersTableBody.innerHTML = rowsHtml.join("");
     renderPagination(totalPages);
+    if (expandedCardId !== null) loadLiveStatsForOpenDetail(expandedCardId);
   }
 
   function renderPagination(totalPages) {
@@ -1737,8 +1835,12 @@
       playerDetailEquip.set(pid, cur);
       const detRow = sel.closest("tr.detail-row");
       const found = allPlayers.find((x) => x.id === pid);
-      if (detRow && found) detRow.outerHTML = buildDetailRowHtml(found);
-      else renderTable();
+      if (detRow && found) {
+        detRow.outerHTML = buildDetailRowHtml(found);
+        loadLiveStatsForOpenDetail(found.id);
+      } else {
+        renderTable();
+      }
     });
 
     const favOnlyBtn = document.getElementById("favOnlyBtn");
