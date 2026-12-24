@@ -41,6 +41,7 @@
         <nav class="nav-links" id="mainNav">
           <a class="nav-link active" href="/" data-tab="home"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></span><span class="nav-txt">Ana Sayfa</span></a>
           <a class="nav-link" href="/oyuncular" data-tab="players"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.4.2 4.3 1.7 4.9 4.4"/></svg></span><span class="nav-txt">Oyuncular</span></a>
+          <a class="nav-link" href="/populer" data-tab="popular"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><span class="nav-txt">Popüler</span></a>
           <a class="nav-link" href="/paketler" data-tab="packs"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8.5h8M8 12.5h5"/></svg></span><span class="nav-txt">Paketler</span></a>
           <a class="nav-link" href="/kume-paketleri" data-tab="divisions"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg></span><span class="nav-txt">Küme Paketleri</span></a>
           <a class="nav-link" href="/amblemler" data-tab="emblems"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="nav-txt">Amblemler</span></a>
@@ -471,6 +472,47 @@
       </section>
 
       <div id="packsGrid" class="packs-grid"></div>
+    </div>
+
+    <!-- ==================== 3B-2. POPÜLER OYUNCULAR ==================== -->
+    <div id="view-popular" class="page-view hidden">
+      <div class="breadcrumb">Anasayfa / <span>Popüler Oyuncular</span></div>
+      <section class="page-head rvl-deck-head">
+        <div class="rvl-head-main">
+          <span class="rvl-head-kicker">İSTATİSTİK • MEVKİ BAZLI</span>
+          <h1 class="hero-title">En Çok Tıklanan Oyuncular</h1>
+          <p class="hero-subtitle">Oyuncular sayfasında en çok incelenen kartların her mevki için ayrı ayrı sıralaması.</p>
+        </div>
+        <div class="rvl-head-stat pop-head-stat">
+          <div class="results-counter">
+            <span id="popTotalClicksText">0 tıklama</span>
+          </div>
+          <button id="popRefreshBtn" class="btn-outline" type="button">↻ Yenile</button>
+        </div>
+      </section>
+
+      <div id="popModeBanner" class="pop-mode-banner hidden"></div>
+
+      <section class="filter-panel pop-filter-bar">
+        <div class="rvl-cell-head"><span>MEVKİ FİLTRESİ</span></div>
+        <div class="pop-role-pills" id="popRolePills">
+          <button class="pill active" type="button" data-pop-role="">Tümü</button>
+          <button class="pill pill-fw" type="button" data-pop-role="GF">GF</button>
+          <button class="pill pill-fw" type="button" data-pop-role="FRV">FRV</button>
+          <button class="pill pill-fw" type="button" data-pop-role="K FT">K FT</button>
+          <button class="pill pill-mf" type="button" data-pop-role="OOS">OOS</button>
+          <button class="pill pill-mf" type="button" data-pop-role="KNT">KNT</button>
+          <button class="pill pill-mf" type="button" data-pop-role="OS">OS</button>
+          <button class="pill pill-mf" type="button" data-pop-role="LBR">LBR</button>
+          <button class="pill pill-df" type="button" data-pop-role="K DF">K DF</button>
+          <button class="pill pill-df" type="button" data-pop-role="BEK">BEK</button>
+          <button class="pill pill-df" type="button" data-pop-role="DF">DF</button>
+          <button class="pill pill-df" type="button" data-pop-role="LİB">LİB</button>
+          <button class="pill pill-gk" type="button" data-pop-role="KL">KL</button>
+        </div>
+      </section>
+
+      <section class="pop-grid" id="popularPositionsGrid"></section>
     </div>
 
     <!-- ==================== 3C. KÜME PAKETLERİ ==================== -->

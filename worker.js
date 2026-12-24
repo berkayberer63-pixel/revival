@@ -103,6 +103,114 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
+    if (url.pathname === "/api/track-click") {
+      if (request.method === "OPTIONS") {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type"
+          }
+        });
+      }
+      if (request.method !== "POST") {
+        return new Response(JSON.stringify({ error: "Method Not Allowed" }), {
+          status: 405,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+
+      let body = {};
+      try {
+        body = await request.json();
+      } catch (_) {
+        body = {};
+      }
+      const id = String(body.id || "").trim();
+      if (!/^\d{4,12}$/.test(id)) {
+        return new Response(JSON.stringify({ error: "Geçersiz kart ID" }), {
+          status: 400,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+
+      if (!env.CLICKS_KV) {
+        return new Response(JSON.stringify({ ok: true, mode: "local" }), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Access-Control-Allow-Origin": "*"
+          }
+        });
+      }
+
+      try {
+        const raw = await env.CLICKS_KV.get("click_stats_v1");
+        const counts = raw ? JSON.parse(raw) : {};
+        counts[id] = (Number(counts[id]) || 0) + 1;
+        await env.CLICKS_KV.put("click_stats_v1", JSON.stringify(counts));
+        ctx.waitUntil(
+          caches.default.delete(new Request("https://cache.revival.local/api/popular-players", { method: "GET" }))
+        );
+        return new Response(JSON.stringify({ ok: true, mode: "global", count: counts[id] }), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Access-Control-Allow-Origin": "*"
+          }
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ error: "Tıklama kaydedilemedi" }), {
+          status: 500,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+    }
+
+    if (url.pathname === "/api/popular-players") {
+      if (!env.CLICKS_KV) {
+        return new Response(JSON.stringify({ mode: "local", counts: {}, totalClicks: 0 }), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Access-Control-Allow-Origin": "*"
+          }
+        });
+      }
+
+      const cache = caches.default;
+      const cacheKey = new Request("https://cache.revival.local/api/popular-players", { method: "GET" });
+      const cached = await cache.match(cacheKey);
+      if (cached) return cached;
+
+      try {
+        const raw = await env.CLICKS_KV.get("click_stats_v1");
+        const counts = raw ? JSON.parse(raw) : {};
+        const totalClicks = Object.values(counts).reduce((a, b) => a + (Number(b) || 0), 0);
+        const jsonRes = new Response(JSON.stringify({ mode: "global", counts, totalClicks }), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "public, max-age=30",
+            "Access-Control-Allow-Origin": "*"
+          }
+        });
+        ctx.waitUntil(cache.put(cacheKey, jsonRes.clone()));
+        return jsonRes;
+      } catch (_) {
+        return new Response(JSON.stringify({ mode: "local", counts: {}, totalClicks: 0 }), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Access-Control-Allow-Origin": "*"
+          }
+        });
+      }
+    }
+
     if (url.pathname === "/api/card-stats") {
       if (request.method === "OPTIONS") {
         return new Response(null, {

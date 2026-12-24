@@ -1039,6 +1039,7 @@
     row.classList.add("expanded");
     row.insertAdjacentHTML("afterend", buildDetailRowHtml(found));
     loadLiveStatsForOpenDetail(found.id);
+    trackPlayerClick(found.id);
   }
 
   // Render Table & Pagination
@@ -2092,6 +2093,7 @@
   const TAB_ROUTES = {
     home: "/",
     players: "/oyuncular",
+    popular: "/populer",
     emblems: "/amblemler",
     equipments: "/ekipmanlar",
     packs: "/paketler",
@@ -2103,6 +2105,7 @@
     "": "home",
     "index": "home",
     "oyuncular": "players",
+    "populer": "popular",
     "amblemler": "emblems",
     "ekipmanlar": "equipments",
     "paketler": "packs",
@@ -2142,6 +2145,7 @@
       window.scrollTo({ top: 0, behavior: "instant" });
     }
     if (tabName === "emblems") renderEmblemsView();
+    else if (tabName === "popular") renderPopularView();
     else if (tabName === "equipments") renderEquipmentsView();
     else if (tabName === "packs") renderPacksView();
     else if (tabName === "divisions") renderDivisionsView();
@@ -3126,6 +3130,211 @@
       gp: ""
     }
   ];
+
+  // =========================================================================
+  // POPÜLER OYUNCULAR (TIKLAMA İSTATİSTİKLERİ)
+  // =========================================================================
+  const LOCAL_CLICKS_KEY = "rvl_click_stats_v1";
+  const sessionTrackedClicks = new Set();
+  const POPULAR_POSITIONS = [
+    { role: "GF",   label: "Golcü Forvet",       group: "fw" },
+    { role: "FRV",  label: "Forvet",             group: "fw" },
+    { role: "K FT", label: "Kanat Forvet",       group: "fw" },
+    { role: "OOS",  label: "Ofansif Orta Saha",  group: "mf" },
+    { role: "KNT",  label: "Kanat",              group: "mf" },
+    { role: "OS",   label: "Orta Saha",          group: "mf" },
+    { role: "LBR",  label: "Defansif Orta Saha", group: "mf" },
+    { role: "K DF", label: "Kanat Defans",       group: "df" },
+    { role: "BEK",  label: "Bek",                group: "df" },
+    { role: "DF",   label: "Defans",             group: "df" },
+    { role: "LİB",  label: "Libero",             group: "df" },
+    { role: "KL",   label: "Kaleci",             group: "gk" }
+  ];
+  let popularSelectedRole = "";
+  let popularDataCache = null;
+
+  function getLocalClickStats() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(LOCAL_CLICKS_KEY) || "{}");
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function incrementLocalClick(pid) {
+    try {
+      const stats = getLocalClickStats();
+      const key = String(pid);
+      stats[key] = (Number(stats[key]) || 0) + 1;
+      localStorage.setItem(LOCAL_CLICKS_KEY, JSON.stringify(stats));
+    } catch (_) {}
+  }
+
+  function trackPlayerClick(pid) {
+    const key = String(pid);
+    if (!/^\d{4,12}$/.test(key) || sessionTrackedClicks.has(key)) return;
+    sessionTrackedClicks.add(key);
+    incrementLocalClick(key);
+    popularDataCache = null;
+    try {
+      fetch("/api/track-click", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: key }),
+        keepalive: true
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  function normalizePopularRole(role) {
+    if (role === "LB") return "BEK";
+    if (role === "LM") return "KNT";
+    return role || "";
+  }
+
+  function initPopularView() {
+    const pills = document.getElementById("popRolePills");
+    if (pills) {
+      pills.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill[data-pop-role]");
+        if (!btn) return;
+        pills.querySelectorAll(".pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        popularSelectedRole = btn.dataset.popRole || "";
+        renderPopularView(false);
+      });
+    }
+    const refreshBtn = document.getElementById("popRefreshBtn");
+    if (refreshBtn) {
+      refreshBtn.addEventListener("click", () => renderPopularView(true));
+    }
+    const grid = document.getElementById("popularPositionsGrid");
+    if (grid) {
+      grid.addEventListener("click", (e) => {
+        const row = e.target.closest(".pop-player-row[data-pid]");
+        if (!row) return;
+        const pid = Number(row.dataset.pid);
+        const found = allPlayers.find((p) => p.id === pid);
+        if (!found) return;
+        if (searchInput) searchInput.value = found.name || "";
+        state.search = (found.name || "").toLowerCase();
+        if (clearSearchBtn) clearSearchBtn.classList.toggle("hidden", !state.search);
+        expandedCardId = pid;
+        currentPage = 1;
+        switchTab("players");
+        applyFilters();
+        setTimeout(() => {
+          const targetRow = playersTableBody && playersTableBody.querySelector(`tr.player-row[data-pid="${pid}"]`);
+          if (targetRow) targetRow.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 60);
+      });
+    }
+  }
+
+  async function renderPopularView(forceFetch = false) {
+    const grid = document.getElementById("popularPositionsGrid");
+    const totalEl = document.getElementById("popTotalClicksText");
+    const bannerEl = document.getElementById("popModeBanner");
+    if (!grid) return;
+
+    if (!popularDataCache || forceFetch) {
+      try {
+        const res = await fetch("/api/popular-players");
+        if (res.ok) {
+          popularDataCache = await res.json();
+        } else {
+          popularDataCache = { mode: "local", counts: {} };
+        }
+      } catch (_) {
+        popularDataCache = { mode: "local", counts: {} };
+      }
+    }
+
+    const isGlobal = popularDataCache && popularDataCache.mode === "global";
+    const counts = isGlobal ? (popularDataCache.counts || {}) : getLocalClickStats();
+
+    if (bannerEl) {
+      if (isGlobal) {
+        bannerEl.classList.add("hidden");
+        bannerEl.textContent = "";
+      } else {
+        bannerEl.classList.remove("hidden");
+        bannerEl.textContent = "Şu an bu tarayıcıdaki tıklamalar gösteriliyor. Tüm ziyaretçilerin ortak istatistiği için Cloudflare Worker'a CLICKS_KV bağlanmalıdır.";
+      }
+    }
+
+    const pMap = new Map(allPlayers.map((p) => [String(p.id), p]));
+    const byRole = new Map();
+    for (const pos of POPULAR_POSITIONS) byRole.set(pos.role, []);
+
+    let totalClicks = 0;
+    for (const [pid, rawCount] of Object.entries(counts)) {
+      const clicks = Number(rawCount) || 0;
+      if (clicks <= 0) continue;
+      const p = pMap.get(String(pid));
+      if (!p) continue;
+      const normRole = normalizePopularRole(p.role);
+      if (!byRole.has(normRole)) continue;
+      totalClicks += clicks;
+      byRole.get(normRole).push({ player: p, clicks });
+    }
+
+    if (totalEl) {
+      totalEl.textContent = `${totalClicks.toLocaleString("tr-TR")} tıklama`;
+    }
+
+    const visiblePositions = popularSelectedRole
+      ? POPULAR_POSITIONS.filter((pos) => pos.role === popularSelectedRole)
+      : POPULAR_POSITIONS;
+
+    grid.innerHTML = visiblePositions.map((pos) => {
+      const list = (byRole.get(pos.role) || []).slice().sort((a, b) => {
+        if (b.clicks !== a.clicks) return b.clicks - a.clicks;
+        return (b.player.pwr || 0) - (a.player.pwr || 0);
+      });
+      const topList = list.slice(0, 10);
+      const roleClicks = list.reduce((sum, item) => sum + item.clicks, 0);
+      const maxClicks = topList.length ? topList[0].clicks : 1;
+
+      const bodyHtml = topList.length === 0
+        ? `<div class="pop-empty">Bu mevkide henüz tıklama verisi yok.</div>`
+        : `<div class="pop-list">${topList.map((item, idx) => {
+            const p = item.player;
+            const rank = idx + 1;
+            const rankCls = rank <= 3 ? ` rank-${rank}` : "";
+            const yr = p.year === 0 ? "ALL" : p.year;
+            const gradeTxt = GRADE_LABELS[p.grade] || p.grade;
+            const pct = Math.max(6, Math.round((item.clicks / maxClicks) * 100));
+            return `
+              <button type="button" class="pop-player-row" data-pid="${p.id}">
+                <span class="pop-rank${rankCls}">#${rank}</span>
+                <span class="pop-player-main">
+                  <span class="pop-player-name">${p.name}</span>
+                  <span class="pop-player-meta">${yr} · ${p.teamName || p.team} · <span class="pop-grade-tag grade-${(p.grade || "").toLowerCase()}">${gradeTxt}</span> · PWR ${p.pwr}</span>
+                </span>
+                <span class="pop-clicks-col">
+                  <strong class="pop-clicks-num">${item.clicks.toLocaleString("tr-TR")}</strong>
+                  <span class="pop-bar-track"><span class="pop-bar-fill" style="width:${pct}%"></span></span>
+                </span>
+              </button>
+            `;
+          }).join("")}</div>`;
+
+      return `
+        <article class="pop-pos-card">
+          <header class="pop-pos-head">
+            <div class="pop-pos-title">
+              <span class="pop-role-badge pop-grp-${pos.group}">${pos.role}</span>
+              <span class="pop-role-name">${pos.label}</span>
+            </div>
+            <span class="pop-pos-total">${roleClicks.toLocaleString("tr-TR")} tıklama</span>
+          </header>
+          ${bodyHtml}
+        </article>
+      `;
+    }).join("");
+  }
 
   let activeDivisionFilter = "all";
 
@@ -5017,6 +5226,7 @@
     bindEvents();
     initNavigation();
     initEmblemsView();
+    initPopularView();
     initEquipmentsView();
     initPacksView();
     initDivisionsView();
@@ -5071,6 +5281,7 @@
       applyFilters();
       syncSquadEmblemUI();
       if (activeTab === "emblems") renderEmblemsView();
+      else if (activeTab === "popular") renderPopularView();
       else if (activeTab === "equipments") renderEquipmentsView();
       else if (activeTab === "packs") renderPacksView();
       else if (activeTab === "divisions") renderDivisionsView();
