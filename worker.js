@@ -2,6 +2,63 @@ function stripTags(str) {
   return String(str || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
+function sanitizeSvgPath(d) {
+  const s = String(d || "").trim();
+  if (!s || s.length > 20000) return "";
+  return /^[0-9eE.,\s+\-MmLlHhVvCcSsQqTtAaZz]+$/.test(s) ? s : "";
+}
+
+function sanitizeProfileHref(href) {
+  const s = String(href || "").trim();
+  return /^\/p\/[^"'<>\s]+$/.test(s) ? s : "";
+}
+
+function sanitizeEmblemUrl(src) {
+  const s = String(src || "").trim();
+  return /^https:\/\/assets\.playrevival\.co\/[^"'<>\s]+$/.test(s) ? s : "";
+}
+
+function withSecurityHeaders(response, isApi = false) {
+  const headers = new Headers(response.headers);
+  headers.delete("Access-Control-Allow-Origin");
+  headers.delete("Access-Control-Allow-Methods");
+  headers.delete("Access-Control-Allow-Headers");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("X-Frame-Options", "DENY");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  if (isApi) {
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
+function isAllowedOrigin(request, url, requireHeader = false) {
+  const origin = request.headers.get("Origin");
+  if (origin) return origin === url.origin;
+  if (!requireHeader) return true;
+  const referer = request.headers.get("Referer") || "";
+  return referer.startsWith(`${url.origin}/`);
+}
+
+function jsonResponse(data, status = 200, extraHeaders = {}) {
+  return withSecurityHeaders(
+    new Response(JSON.stringify(data), {
+      status,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        ...extraHeaders
+      }
+    }),
+    true
+  );
+}
+
 export function parseCardStatsHtml(html) {
   const usage = {
     totalPct: "—",
@@ -60,10 +117,10 @@ export function parseCardStatsHtml(html) {
       const xLast = xMatches.length ? xMatches[xMatches.length - 1][1] : "";
       const xSpans = [...xLast.matchAll(/<span[^>]*>([\s\S]*?)<\/span>/g)].map((s) => stripTags(s[1]));
 
-      const paths = [...mHtml.matchAll(/<path[^>]*\sd="([^"]+)"[^>]*>/g)].map((p) => p[1]);
+      const paths = [...mHtml.matchAll(/<path[^>]*\sd="([^"]+)"[^>]*>/g)].map((p) => sanitizeSvgPath(p[1]));
       const salesSummary = pMatches.find((t) => t.includes("toplam") && t.includes("satış")) || "";
 
-      if (paths.length >= 2) {
+      if (paths.length >= 2 && paths[0] && paths[1]) {
         market = {
           hasSales: true,
           latestPrice: capSpans[0] || "—",
@@ -99,142 +156,229 @@ export function parseCardStatsHtml(html) {
   return { usage, market };
 }
 
+export function parseLeaderboardsHtml(html) {
+  const pTags = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => stripTags(m[1]));
+  const seasonMeta = pTags.find((t) => t.includes("Sezon") && t.includes("güncellendi")) || "";
+
+  const tbodyMatch = html.match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/);
+  const rows = [];
+  if (tbodyMatch) {
+    const trMatches = [...tbodyMatch[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)];
+    for (const tr of trMatches) {
+      const tds = [...tr[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((td) => td[1]);
+      if (tds.length < 8) continue;
+
+      const rank = stripTags(tds[0]);
+      const change = stripTags(tds[1]);
+      const emblem = sanitizeEmblemUrl((tds[2].match(/<img[^>]*src="([^"]+)"/) || [])[1] || "");
+      const href = sanitizeProfileHref((tds[2].match(/href="([^"]+)"/) || [])[1] || "");
+      const nameRaw = (tds[2].match(/<span[^>]*truncate[^>]*>([\s\S]*?)<\/span>/) || [])[1];
+      const name = stripTags(nameRaw || tds[2]);
+      const level = stripTags((tds[2].match(/Sv\.\s*\d+/) || [])[0] || "");
+      const division = stripTags(tds[3]);
+      const record = stripTags(tds[4]);
+      const recNums = record.match(/\d+/g) || [];
+      const w = recNums[0] || "0";
+      const d = recNums[1] || "0";
+      const l = recNums[2] || "0";
+      const goals = stripTags(tds[5]);
+      const formText = stripTags(tds[6]);
+      const form = formText === "—" ? [] : (formText.match(/\b[GBM]\b/g) || []);
+      const points = stripTags(tds[7]);
+
+      if (!name) continue;
+      rows.push({ rank, change, emblem, href, name, level, division, record, w, d, l, goals, form, points });
+    }
+  }
+
+  const extraLists = [];
+  const nlIdx = html.indexOf("Lig dışı listeler");
+  if (nlIdx >= 0) {
+    const nlHtml = html.slice(nlIdx);
+    const secMatches = [...nlHtml.matchAll(/<section[^>]*class="[^"]*panel[^"]*"[^>]*>[\s\S]*?<h3[^>]*>([\s\S]*?)<\/h3>[\s\S]*?<ol[^>]*>([\s\S]*?)<\/ol>[\s\S]*?<\/section>/g)];
+    for (const sec of secMatches) {
+      const title = stripTags(sec[1]);
+      const items = [];
+      const liMatches = [...sec[2].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)];
+      for (const li of liMatches) {
+        const liHtml = li[1];
+        const spans = [...liHtml.matchAll(/<span[^>]*>([\s\S]*?)<\/span>/g)].map((s) => stripTags(s[1]));
+        const aMatch = liHtml.match(/<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
+        const rank = spans[0] || "";
+        const value = spans.length > 1 ? spans[spans.length - 1] : "";
+        const href = aMatch ? sanitizeProfileHref(aMatch[1]) : "";
+        const name = aMatch ? stripTags(aMatch[2]) : stripTags(liHtml);
+        if (name) items.push({ rank, name, href, value });
+      }
+      if (title && items.length) {
+        extraLists.push({ title, items });
+      }
+    }
+  }
+
+  return { seasonMeta, rows, extraLists };
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
+    if (/^\/(\.git|\.env|\.assetsignore|worker\.js|wrangler\.jsonc)/i.test(url.pathname)) {
+      return withSecurityHeaders(new Response("Not Found", { status: 404 }), false);
+    }
+
     if (url.pathname === "/api/track-click") {
-      if (request.method === "OPTIONS") {
-        return new Response(null, {
-          status: 204,
-          headers: {
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "POST, OPTIONS",
-            "Access-Control-Allow-Headers": "Content-Type"
-          }
-        });
-      }
       if (request.method !== "POST") {
-        return new Response(JSON.stringify({ error: "Method Not Allowed" }), {
-          status: 405,
-          headers: { "Content-Type": "application/json; charset=utf-8" }
-        });
+        return jsonResponse({ error: "Yöntem desteklenmiyor" }, 405);
+      }
+      if (!isAllowedOrigin(request, url, true)) {
+        return jsonResponse({ error: "Yetkisiz erişim" }, 403);
+      }
+      const ctype = (request.headers.get("Content-Type") || "").toLowerCase();
+      if (!ctype.includes("application/json")) {
+        return jsonResponse({ error: "Geçersiz içerik tipi" }, 415);
+      }
+
+      let rawBody = "";
+      try {
+        rawBody = await request.text();
+      } catch (_) {
+        return jsonResponse({ error: "Geçersiz istek" }, 400);
+      }
+      if (rawBody.length > 256) {
+        return jsonResponse({ error: "İstek boyutu çok büyük" }, 413);
       }
 
       let body = {};
       try {
-        body = await request.json();
+        body = JSON.parse(rawBody);
       } catch (_) {
-        body = {};
+        return jsonResponse({ error: "Geçersiz JSON" }, 400);
       }
+
       const id = String(body.id || "").trim();
       if (!/^\d{4,12}$/.test(id)) {
-        return new Response(JSON.stringify({ error: "Geçersiz kart ID" }), {
-          status: 400,
-          headers: { "Content-Type": "application/json; charset=utf-8" }
-        });
+        return jsonResponse({ error: "Geçersiz kart ID" }, 400);
       }
 
       if (!env.CLICKS_KV) {
-        return new Response(JSON.stringify({ ok: true, mode: "local" }), {
-          status: 200,
-          headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Access-Control-Allow-Origin": "*"
-          }
-        });
+        return jsonResponse({ ok: true, mode: "local" }, 200);
+      }
+
+      const ip = (request.headers.get("CF-Connecting-IP") || "unknown").replace(/[^a-fA-F0-9.:]/g, "");
+      const rlKey = new Request(`https://cache.revival.local/rl/click/${encodeURIComponent(ip)}/${id}`, { method: "GET" });
+      const rlHit = await caches.default.match(rlKey);
+      if (rlHit) {
+        return jsonResponse({ ok: true, mode: "deduped" }, 200);
       }
 
       try {
         const raw = await env.CLICKS_KV.get("click_stats_v1");
         const counts = raw ? JSON.parse(raw) : {};
+        if (!Object.prototype.hasOwnProperty.call(counts, id) && Object.keys(counts).length >= 30000) {
+          return jsonResponse({ error: "Depolama sınırı aşıldı" }, 429);
+        }
         counts[id] = (Number(counts[id]) || 0) + 1;
         await env.CLICKS_KV.put("click_stats_v1", JSON.stringify(counts));
         ctx.waitUntil(
-          caches.default.delete(new Request("https://cache.revival.local/api/popular-players", { method: "GET" }))
+          Promise.all([
+            caches.default.put(rlKey, new Response("1", { headers: { "Cache-Control": "public, max-age=600" } })),
+            caches.default.delete(new Request("https://cache.revival.local/api/popular-players", { method: "GET" }))
+          ])
         );
-        return new Response(JSON.stringify({ ok: true, mode: "global", count: counts[id] }), {
-          status: 200,
-          headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Access-Control-Allow-Origin": "*"
-          }
-        });
+        return jsonResponse({ ok: true, mode: "global", count: counts[id] }, 200);
       } catch (_) {
-        return new Response(JSON.stringify({ error: "Tıklama kaydedilemedi" }), {
-          status: 500,
-          headers: { "Content-Type": "application/json; charset=utf-8" }
-        });
+        return jsonResponse({ error: "Tıklama kaydedilemedi" }, 500);
       }
     }
 
     if (url.pathname === "/api/popular-players") {
+      if (request.method !== "GET") {
+        return jsonResponse({ error: "Yöntem desteklenmiyor" }, 405);
+      }
+      if (!isAllowedOrigin(request, url, false)) {
+        return jsonResponse({ error: "Yetkisiz erişim" }, 403);
+      }
+
       if (!env.CLICKS_KV) {
-        return new Response(JSON.stringify({ mode: "local", counts: {}, totalClicks: 0 }), {
-          status: 200,
-          headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "no-store",
-            "Access-Control-Allow-Origin": "*"
-          }
-        });
+        return jsonResponse({ mode: "local", counts: {}, totalClicks: 0 }, 200, { "Cache-Control": "no-store" });
       }
 
       const cache = caches.default;
       const cacheKey = new Request("https://cache.revival.local/api/popular-players", { method: "GET" });
       const cached = await cache.match(cacheKey);
-      if (cached) return cached;
+      if (cached) return withSecurityHeaders(cached, true);
 
       try {
         const raw = await env.CLICKS_KV.get("click_stats_v1");
         const counts = raw ? JSON.parse(raw) : {};
         const totalClicks = Object.values(counts).reduce((a, b) => a + (Number(b) || 0), 0);
-        const jsonRes = new Response(JSON.stringify({ mode: "global", counts, totalClicks }), {
-          status: 200,
-          headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "public, max-age=30",
-            "Access-Control-Allow-Origin": "*"
-          }
-        });
-        ctx.waitUntil(cache.put(cacheKey, jsonRes.clone()));
-        return jsonRes;
+        const res = jsonResponse({ mode: "global", counts, totalClicks }, 200, { "Cache-Control": "public, max-age=30" });
+        ctx.waitUntil(cache.put(cacheKey, res.clone()));
+        return res;
       } catch (_) {
-        return new Response(JSON.stringify({ mode: "local", counts: {}, totalClicks: 0 }), {
-          status: 200,
-          headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "no-store",
-            "Access-Control-Allow-Origin": "*"
-          }
+        return jsonResponse({ mode: "local", counts: {}, totalClicks: 0 }, 200, { "Cache-Control": "no-store" });
+      }
+    }
+
+    if (url.pathname === "/api/leaderboards") {
+      if (request.method !== "GET") {
+        return jsonResponse({ error: "Yöntem desteklenmiyor" }, 405);
+      }
+      if (!isAllowedOrigin(request, url, false)) {
+        return jsonResponse({ error: "Yetkisiz erişim" }, 403);
+      }
+
+      const division = (url.searchParams.get("division") || "").trim();
+      if (division !== "" && !/^[1-6]$/.test(division)) {
+        return jsonResponse({ error: "Geçersiz küme parametresi" }, 400);
+      }
+
+      const cache = caches.default;
+      const cacheKey = new Request(`https://cache.revival.local/api/leaderboards?v=2&division=${division}`, { method: "GET" });
+      const cached = await cache.match(cacheKey);
+      if (cached) return withSecurityHeaders(cached, true);
+
+      try {
+        const targetUrl = `https://stats.playrevival.co/leaderboards${division ? `?division=${division}` : ""}`;
+        const res = await fetch(targetUrl, {
+          redirect: "follow",
+          headers: { "User-Agent": "RVLTracker/1.0" }
         });
+        if (!res.ok) {
+          return jsonResponse({ error: "Kaynak verisi alınamadı" }, 502);
+        }
+        const html = await res.text();
+        const parsed = parseLeaderboardsHtml(html);
+        const out = jsonResponse(
+          { division, ...parsed, fetchedAt: new Date().toISOString() },
+          200,
+          { "Cache-Control": "public, max-age=1800" }
+        );
+        ctx.waitUntil(cache.put(cacheKey, out.clone()));
+        return out;
+      } catch (_) {
+        return jsonResponse({ error: "Sıralama verisi alınamadı" }, 502);
       }
     }
 
     if (url.pathname === "/api/card-stats") {
-      if (request.method === "OPTIONS") {
-        return new Response(null, {
-          status: 204,
-          headers: {
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET, OPTIONS",
-            "Access-Control-Allow-Headers": "Content-Type"
-          }
-        });
+      if (request.method !== "GET") {
+        return jsonResponse({ error: "Yöntem desteklenmiyor" }, 405);
+      }
+      if (!isAllowedOrigin(request, url, false)) {
+        return jsonResponse({ error: "Yetkisiz erişim" }, 403);
       }
 
       const id = (url.searchParams.get("id") || "").trim();
       if (!/^\d{4,12}$/.test(id)) {
-        return new Response(JSON.stringify({ error: "Geçersiz kart ID" }), {
-          status: 400,
-          headers: { "Content-Type": "application/json; charset=utf-8" }
-        });
+        return jsonResponse({ error: "Geçersiz kart ID" }, 400);
       }
 
       const cache = caches.default;
-      const cacheKey = new Request(`https://cache.revival.local/api/card-stats?v=2&id=${id}`, { method: "GET" });
+      const cacheKey = new Request(`https://cache.revival.local/api/card-stats?v=3&id=${id}`, { method: "GET" });
       const cached = await cache.match(cacheKey);
-      if (cached) return cached;
+      if (cached) return withSecurityHeaders(cached, true);
 
       try {
         const res = await fetch(`https://stats.playrevival.co/cards/${id}`, {
@@ -242,32 +386,23 @@ export default {
           headers: { "User-Agent": "RVLTracker/1.0" }
         });
         if (!res.ok) {
-          return new Response(JSON.stringify({ error: `Kaynak hatası: HTTP ${res.status}` }), {
-            status: 502,
-            headers: { "Content-Type": "application/json; charset=utf-8" }
-          });
+          return jsonResponse({ error: "Kaynak verisi alınamadı" }, 502);
         }
         const html = await res.text();
         const parsed = parseCardStatsHtml(html);
-        const body = JSON.stringify({ id, ...parsed, sourceUrl: res.url });
-        const jsonRes = new Response(body, {
-          status: 200,
-          headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "public, max-age=3600",
-            "Access-Control-Allow-Origin": "*"
-          }
-        });
-        ctx.waitUntil(cache.put(cacheKey, jsonRes.clone()));
-        return jsonRes;
-      } catch (err) {
-        return new Response(JSON.stringify({ error: "Veri alınamadı" }), {
-          status: 502,
-          headers: { "Content-Type": "application/json; charset=utf-8" }
-        });
+        const out = jsonResponse(
+          { id, ...parsed, sourceUrl: res.url },
+          200,
+          { "Cache-Control": "public, max-age=3600" }
+        );
+        ctx.waitUntil(cache.put(cacheKey, out.clone()));
+        return out;
+      } catch (_) {
+        return jsonResponse({ error: "Veri alınamadı" }, 502);
       }
     }
 
-    return env.ASSETS.fetch(request);
+    const assetRes = await env.ASSETS.fetch(request);
+    return withSecurityHeaders(assetRes, false);
   }
 };

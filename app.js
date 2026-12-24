@@ -866,12 +866,22 @@
   const liveCardStatsCache = new Map();
   const LIVE_STATS_TTL_MS = 15 * 60 * 1000;
 
+  function escHtml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function renderLiveCardStatsHtml(pid, data) {
+    const safePid = encodeURIComponent(String(pid || ""));
     if (!data || data.error) {
       return `
         <div class="dls-section">
           <div class="dls-title">Canlı Kadro &amp; Pazar Verisi</div>
-          <p class="dls-empty">Canlı veri şu an alınamadı. <a href="https://stats.playrevival.co/cards/${pid}" target="_blank" rel="noopener">Revival Stats'ta aç ↗</a></p>
+          <p class="dls-empty">Canlı veri şu an alınamadı. <a href="https://stats.playrevival.co/cards/${safePid}" target="_blank" rel="noopener noreferrer">Revival Stats'ta aç ↗</a></p>
         </div>
       `;
     }
@@ -882,15 +892,15 @@
       const isDown = (m.change7d || "").includes("−") || (m.change7d || "").includes("-");
       const isUp = (m.change7d || "").includes("+");
       const trendCls = isDown ? "dls-trend-down" : (isUp ? "dls-trend-up" : "");
-      const gradId = `dls-fill-${pid}`;
+      const gradId = `dls-fill-${escHtml(pid)}`;
       marketHtml = `
         <div class="dls-price-head">
-          <span class="dls-price-val">${m.latestPrice}</span>
-          <span class="dls-price-lbl">${m.latestLabel}</span>
-          ${m.change7d ? `<span class="dls-trend ${trendCls}">${m.change7d}</span>` : ""}
+          <span class="dls-price-val">${escHtml(m.latestPrice)}</span>
+          <span class="dls-price-lbl">${escHtml(m.latestLabel)}</span>
+          ${m.change7d ? `<span class="dls-trend ${trendCls}">${escHtml(m.change7d)}</span>` : ""}
         </div>
         <div class="dls-chart-grid">
-          <div class="dls-chart-y"><span>${m.maxPrice}</span><span>${m.minPrice}</span></div>
+          <div class="dls-chart-y"><span>${escHtml(m.maxPrice)}</span><span>${escHtml(m.minPrice)}</span></div>
           <svg viewBox="0 0 600 160" class="dls-chart-svg" preserveAspectRatio="none" role="img" aria-label="Son 90 gün satış fiyatı">
             <defs>
               <linearGradient id="${gradId}" x1="0" x2="0" y1="0" y2="1">
@@ -898,24 +908,24 @@
                 <stop offset="1" stop-color="var(--accent, #22c55e)" stop-opacity="0"></stop>
               </linearGradient>
             </defs>
-            <path d="${m.areaPath}" fill="url(#${gradId})"></path>
-            <path d="${m.linePath}" fill="none" stroke="var(--accent, #22c55e)" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+            <path d="${escHtml(m.areaPath)}" fill="url(#${gradId})"></path>
+            <path d="${escHtml(m.linePath)}" fill="none" stroke="var(--accent, #22c55e)" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
           </svg>
           <span></span>
-          <div class="dls-chart-x"><span>${m.startDate}</span><span>${m.endDate}</span></div>
+          <div class="dls-chart-x"><span>${escHtml(m.startDate)}</span><span>${escHtml(m.endDate)}</span></div>
         </div>
-        ${m.salesSummary ? `<p class="dls-meta">${m.salesSummary}</p>` : ""}
+        ${m.salesSummary ? `<p class="dls-meta">${escHtml(m.salesSummary)}</p>` : ""}
       `;
     } else if (m.hasSales && m.singleDay) {
       marketHtml = `
         <div class="dls-price-head">
-          <span class="dls-price-val">${m.latestPrice}</span>
-          <span class="dls-price-lbl">${m.latestLabel || "altın"}</span>
+          <span class="dls-price-val">${escHtml(m.latestPrice)}</span>
+          <span class="dls-price-lbl">${escHtml(m.latestLabel || "altın")}</span>
         </div>
-        <p class="dls-meta">${m.message || m.salesSummary || ""}</p>
+        <p class="dls-meta">${escHtml(m.message || m.salesSummary || "")}</p>
       `;
     } else {
-      marketHtml = `<p class="dls-empty">${m.message || "Son 90 günde bu kart pazarda satılmadı."}</p>`;
+      marketHtml = `<p class="dls-empty">${escHtml(m.message || "Son 90 günde bu kart pazarda satılmadı.")}</p>`;
     }
 
     return `
@@ -924,16 +934,16 @@
         <div class="dls-usage-grid">
           <div class="dls-stat-box">
             <span class="dls-stat-lbl">Kadrolarda (30 Gün)</span>
-            <strong class="dls-stat-pct">${u.totalPct || "—"}</strong>
-            <span class="dls-stat-sub">${u.totalCount || "—"}</span>
+            <strong class="dls-stat-pct">${escHtml(u.totalPct || "—")}</strong>
+            <span class="dls-stat-sub">${escHtml(u.totalCount || "—")}</span>
           </div>
           <div class="dls-stat-box">
             <span class="dls-stat-lbl">İlk 100 Oyuncuda</span>
-            <strong class="dls-stat-pct">${u.top100Pct || "—"}</strong>
-            <span class="dls-stat-sub">${u.top100Count || "—"}</span>
+            <strong class="dls-stat-pct">${escHtml(u.top100Pct || "—")}</strong>
+            <span class="dls-stat-sub">${escHtml(u.top100Count || "—")}</span>
           </div>
         </div>
-        ${u.season || u.updated ? `<p class="dls-meta">${u.season}${u.season && u.updated ? " · " : ""}${u.updated}</p>` : ""}
+        ${u.season || u.updated ? `<p class="dls-meta">${escHtml(u.season)}${u.season && u.updated ? " · " : ""}${escHtml(u.updated)}</p>` : ""}
       </div>
       <div class="dls-section">
         <div class="dls-title">Pazar Fiyatı (Son 90 Gün)</div>
@@ -2094,6 +2104,7 @@
     home: "/",
     players: "/oyuncular",
     popular: "/populer",
+    leaderboard: "/siralama",
     emblems: "/amblemler",
     equipments: "/ekipmanlar",
     packs: "/paketler",
@@ -2106,6 +2117,7 @@
     "index": "home",
     "oyuncular": "players",
     "populer": "popular",
+    "siralama": "leaderboard",
     "amblemler": "emblems",
     "ekipmanlar": "equipments",
     "paketler": "packs",
@@ -2146,6 +2158,7 @@
     }
     if (tabName === "emblems") renderEmblemsView();
     else if (tabName === "popular") renderPopularView();
+    else if (tabName === "leaderboard") renderLeaderboardView();
     else if (tabName === "equipments") renderEquipmentsView();
     else if (tabName === "packs") renderPacksView();
     else if (tabName === "divisions") renderDivisionsView();
@@ -3235,7 +3248,6 @@
   async function renderPopularView(forceFetch = false) {
     const grid = document.getElementById("popularPositionsGrid");
     const totalEl = document.getElementById("popTotalClicksText");
-    const bannerEl = document.getElementById("popModeBanner");
     if (!grid) return;
 
     if (!popularDataCache || forceFetch) {
@@ -3253,16 +3265,6 @@
 
     const isGlobal = popularDataCache && popularDataCache.mode === "global";
     const counts = isGlobal ? (popularDataCache.counts || {}) : getLocalClickStats();
-
-    if (bannerEl) {
-      if (isGlobal) {
-        bannerEl.classList.add("hidden");
-        bannerEl.textContent = "";
-      } else {
-        bannerEl.classList.remove("hidden");
-        bannerEl.textContent = "Şu an bu tarayıcıdaki tıklamalar gösteriliyor. Tüm ziyaretçilerin ortak istatistiği için Cloudflare Worker'a CLICKS_KV bağlanmalıdır.";
-      }
-    }
 
     const pMap = new Map(allPlayers.map((p) => [String(p.id), p]));
     const byRole = new Map();
@@ -3307,11 +3309,11 @@
             const gradeTxt = GRADE_LABELS[p.grade] || p.grade;
             const pct = Math.max(6, Math.round((item.clicks / maxClicks) * 100));
             return `
-              <button type="button" class="pop-player-row" data-pid="${p.id}">
+              <button type="button" class="pop-player-row" data-pid="${escHtml(p.id)}">
                 <span class="pop-rank${rankCls}">#${rank}</span>
                 <span class="pop-player-main">
-                  <span class="pop-player-name">${p.name}</span>
-                  <span class="pop-player-meta">${yr} · ${p.teamName || p.team} · <span class="pop-grade-tag grade-${(p.grade || "").toLowerCase()}">${gradeTxt}</span> · PWR ${p.pwr}</span>
+                  <span class="pop-player-name">${escHtml(p.name)}</span>
+                  <span class="pop-player-meta">${escHtml(yr)} · ${escHtml(p.teamName || p.team)} · <span class="pop-grade-tag grade-${escHtml((p.grade || "").toLowerCase())}">${escHtml(gradeTxt)}</span> · PWR ${escHtml(p.pwr)}</span>
                 </span>
                 <span class="pop-clicks-col">
                   <strong class="pop-clicks-num">${item.clicks.toLocaleString("tr-TR")}</strong>
@@ -3334,6 +3336,209 @@
         </article>
       `;
     }).join("");
+  }
+
+  // =========================================================================
+  // LİG SIRALAMASI (/siralama — 30 DK ÖNBELLEK)
+  // =========================================================================
+  const leaderboardCache = new Map();
+  const LB_CLIENT_TTL_MS = 30 * 60 * 1000;
+  let lbDivision = "";
+  let lbSearchQuery = "";
+
+  function getLbDivClass(divText) {
+    const t = (divText || "").toLowerCase();
+    if (t.includes("efsane")) return "gold";
+    if (t.includes("süper")) return "master";
+    if (t.includes("uzman")) return "elite";
+    if (t.includes("ender")) return "rare";
+    if (t.includes("özel")) return "special";
+    return "normal";
+  }
+
+  function renderLbChangeHtml(change) {
+    const c = (change || "").trim();
+    if (!c || c === "—" || c === "-") return `<span class="lb-change-flat">—</span>`;
+    if (c.toLowerCase().includes("yeni")) return `<span class="lb-change-new">YENİ</span>`;
+    if (c.includes("▲") || c.startsWith("+")) return `<span class="lb-change-up">${escHtml(c)}</span>`;
+    if (c.includes("▼") || c.startsWith("-") || c.startsWith("−")) return `<span class="lb-change-down">${escHtml(c)}</span>`;
+    return `<span class="lb-change-flat">${escHtml(c)}</span>`;
+  }
+
+  function safeRevivalProfileUrl(href) {
+    const s = String(href || "").trim();
+    return /^\/p\/[^"'<>\s]+$/.test(s) ? `https://stats.playrevival.co${s}` : "#";
+  }
+
+  function safeRevivalEmblemUrl(src) {
+    const s = String(src || "").trim();
+    return /^https:\/\/assets\.playrevival\.co\/[^"'<>\s]+$/.test(s) ? s : "";
+  }
+
+  function initLeaderboardView() {
+    const pills = document.getElementById("lbDivisionPills");
+    if (pills) {
+      pills.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill[data-lb-div]");
+        if (!btn) return;
+        pills.querySelectorAll(".pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        lbDivision = btn.dataset.lbDiv || "";
+        renderLeaderboardView();
+      });
+    }
+    const searchEl = document.getElementById("lbSearchInput");
+    if (searchEl) {
+      searchEl.addEventListener("input", () => {
+        lbSearchQuery = (searchEl.value || "").trim().toLowerCase();
+        const cached = leaderboardCache.get(lbDivision);
+        if (cached) drawLeaderboardData(cached.data);
+      });
+    }
+  }
+
+  function drawLeaderboardData(data) {
+    const metaEl = document.getElementById("lbSeasonMeta");
+    const countEl = document.getElementById("lbCountText");
+    const podiumEl = document.getElementById("lbPodium");
+    const tbody = document.getElementById("lbTableBody");
+    const extraGrid = document.getElementById("lbExtraGrid");
+    const extraSec = document.getElementById("lbExtraSection");
+    if (!tbody) return;
+
+    if (metaEl && data.seasonMeta) {
+      metaEl.textContent = data.seasonMeta;
+    }
+
+    const allRows = Array.isArray(data.rows) ? data.rows : [];
+    const filtered = lbSearchQuery
+      ? allRows.filter((r) => (r.name || "").toLowerCase().includes(lbSearchQuery) || (r.division || "").toLowerCase().includes(lbSearchQuery))
+      : allRows;
+
+    if (countEl) {
+      countEl.textContent = `${filtered.length.toLocaleString("tr-TR")} oyuncu`;
+    }
+
+    if (podiumEl) {
+      if (!lbSearchQuery && allRows.length >= 3) {
+        const top3 = allRows.slice(0, 3);
+        const medals = ["🥇", "🥈", "🥉"];
+        podiumEl.classList.remove("hidden");
+        podiumEl.innerHTML = top3.map((r, i) => {
+          const divCls = getLbDivClass(r.division);
+          const profileUrl = safeRevivalProfileUrl(r.href);
+          const embUrl = safeRevivalEmblemUrl(r.emblem);
+          return `
+            <a class="lb-podium-card lb-podium-${i + 1}" href="${escHtml(profileUrl)}" target="_blank" rel="noopener noreferrer">
+              <div class="lb-pod-top">
+                <span class="lb-pod-medal">${medals[i]} #${escHtml(r.rank)}</span>
+                <span class="lb-div-badge lb-div-${divCls}">${escHtml(r.division)}</span>
+              </div>
+              <div class="lb-pod-player">
+                ${embUrl ? `<img class="lb-emblem lb-emblem-lg" src="${escHtml(embUrl)}" alt="" width="34" height="34" loading="lazy" />` : ""}
+                <div class="lb-pod-info">
+                  <strong class="lb-pod-name">${escHtml(r.name)}</strong>
+                  <span class="lb-pod-lvl">${escHtml(r.level || "")}</span>
+                </div>
+              </div>
+              <div class="lb-pod-bottom">
+                <span class="lb-pod-rec">${escHtml(r.record)} · ${escHtml(r.goals)}</span>
+                <strong class="lb-pod-pts">${escHtml(r.points)} puan</strong>
+              </div>
+            </a>
+          `;
+        }).join("");
+      } else {
+        podiumEl.classList.add("hidden");
+        podiumEl.innerHTML = "";
+      }
+    }
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" class="loading-cell">Eşleşen oyuncu bulunamadı.</td></tr>`;
+    } else {
+      tbody.innerHTML = filtered.map((r) => {
+        const divCls = getLbDivClass(r.division);
+        const profileUrl = safeRevivalProfileUrl(r.href);
+        const embUrl = safeRevivalEmblemUrl(r.emblem);
+        const formHtml = r.form && r.form.length
+          ? `<div class="lb-form-wrap">${r.form.map((f) => `<span class="lb-form-chip lb-form-${escHtml(f.toLowerCase())}">${escHtml(f)}</span>`).join("")}</div>`
+          : `<span class="lb-change-flat">—</span>`;
+        return `
+          <tr>
+            <td class="lb-col-rank"><span class="lb-rank-num">${escHtml(r.rank)}</span></td>
+            <td class="lb-col-chg">${renderLbChangeHtml(r.change)}</td>
+            <td class="lb-col-player">
+              <a class="lb-player-link" href="${escHtml(profileUrl)}" target="_blank" rel="noopener noreferrer">
+                ${embUrl ? `<img class="lb-emblem" src="${escHtml(embUrl)}" alt="" width="24" height="24" loading="lazy" />` : `<span class="lb-emblem-ph">${escHtml((r.name || "?")[0])}</span>`}
+                <span class="lb-player-name">${escHtml(r.name)}</span>
+                ${r.level ? `<span class="lb-lvl">${escHtml(r.level)}</span>` : ""}
+              </a>
+            </td>
+            <td class="lb-col-div"><span class="lb-div-badge lb-div-${divCls}">${escHtml(r.division)}</span></td>
+            <td class="lb-col-rec"><span class="lb-rec-w">${escHtml(r.w)}</span> · ${escHtml(r.d)} · <span class="lb-rec-l">${escHtml(r.l)}</span></td>
+            <td class="lb-col-goals">${escHtml(r.goals)}</td>
+            <td class="lb-col-form">${formHtml}</td>
+            <td class="lb-col-pts"><strong>${escHtml(r.points)}</strong></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    if (extraGrid && extraSec) {
+      const lists = Array.isArray(data.extraLists) ? data.extraLists : [];
+      if (lists.length === 0) {
+        extraSec.classList.add("hidden");
+      } else {
+        extraSec.classList.remove("hidden");
+        extraGrid.innerHTML = lists.map((lst) => `
+          <article class="lb-extra-card">
+            <h3 class="lb-extra-title">${escHtml(lst.title)}</h3>
+            <ol class="lb-extra-list">
+              ${lst.items.map((it) => {
+                const rankNum = Number(it.rank);
+                const rCls = rankNum <= 3 ? ` rank-${rankNum}` : "";
+                const href = safeRevivalProfileUrl(it.href);
+                return `
+                  <li class="lb-extra-item">
+                    <span class="pop-rank${rCls}">${escHtml(it.rank)}</span>
+                    <a class="lb-extra-name" href="${escHtml(href)}" target="_blank" rel="noopener noreferrer">${escHtml(it.name)}</a>
+                    <strong class="lb-extra-val">${escHtml(it.value)}</strong>
+                  </li>
+                `;
+              }).join("")}
+            </ol>
+          </article>
+        `).join("");
+      }
+    }
+  }
+
+  async function renderLeaderboardView() {
+    const tbody = document.getElementById("lbTableBody");
+    const countEl = document.getElementById("lbCountText");
+    if (!tbody) return;
+
+    const cached = leaderboardCache.get(lbDivision);
+    if (cached && (Date.now() - cached.ts) < LB_CLIENT_TTL_MS) {
+      drawLeaderboardData(cached.data);
+      return;
+    }
+
+    tbody.innerHTML = `<tr><td colspan="8" class="loading-cell">Lig sıralaması yükleniyor...</td></tr>`;
+    if (countEl) countEl.textContent = "Yükleniyor...";
+
+    try {
+      const qs = lbDivision ? `?division=${encodeURIComponent(lbDivision)}` : "";
+      const res = await fetch(`/api/leaderboards${qs}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      leaderboardCache.set(lbDivision, { ts: Date.now(), data });
+      drawLeaderboardData(data);
+    } catch (_) {
+      tbody.innerHTML = `<tr><td colspan="8" class="loading-cell">Sıralama verisi şu an alınamadı. <a href="https://stats.playrevival.co/leaderboards" target="_blank" rel="noopener">Revival Stats'ta aç ↗</a></td></tr>`;
+      if (countEl) countEl.textContent = "Bağlantı hatası";
+    }
   }
 
   let activeDivisionFilter = "all";
@@ -5227,6 +5432,7 @@
     initNavigation();
     initEmblemsView();
     initPopularView();
+    initLeaderboardView();
     initEquipmentsView();
     initPacksView();
     initDivisionsView();
@@ -5282,6 +5488,7 @@
       syncSquadEmblemUI();
       if (activeTab === "emblems") renderEmblemsView();
       else if (activeTab === "popular") renderPopularView();
+      else if (activeTab === "leaderboard") renderLeaderboardView();
       else if (activeTab === "equipments") renderEquipmentsView();
       else if (activeTab === "packs") renderPacksView();
       else if (activeTab === "divisions") renderDivisionsView();

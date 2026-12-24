@@ -42,6 +42,7 @@
           <a class="nav-link" href="/" data-tab="home"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></span><span class="nav-txt">Ana Sayfa</span></a>
           <a class="nav-link" href="/oyuncular" data-tab="players"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.4.2 4.3 1.7 4.9 4.4"/></svg></span><span class="nav-txt">Oyuncular</span></a>
           <a class="nav-link" href="/populer" data-tab="popular"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><span class="nav-txt">Popüler</span></a>
+          <a class="nav-link" href="/siralama" data-tab="leaderboard"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M6 4h12v4a6 6 0 0 1-12 0V4z"/><path d="M6 6H3.5v2A2.5 2.5 0 0 0 6 10.5M18 6h2.5v2A2.5 2.5 0 0 1 18 10.5"/></svg></span><span class="nav-txt">Sıralama</span></a>
           <a class="nav-link" href="/paketler" data-tab="packs"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8.5h8M8 12.5h5"/></svg></span><span class="nav-txt">Paketler</span></a>
           <a class="nav-link" href="/kume-paketleri" data-tab="divisions"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg></span><span class="nav-txt">Küme Paketleri</span></a>
           <a class="nav-link active" href="/amblemler" data-tab="emblems"><span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="nav-txt">Amblemler</span></a>
@@ -491,8 +492,6 @@
         </div>
       </section>
 
-      <div id="popModeBanner" class="pop-mode-banner hidden"></div>
-
       <section class="filter-panel pop-filter-bar">
         <div class="rvl-cell-head"><span>MEVKİ FİLTRESİ</span></div>
         <div class="pop-role-pills" id="popRolePills">
@@ -513,6 +512,76 @@
       </section>
 
       <section class="pop-grid" id="popularPositionsGrid"></section>
+    </div>
+
+    <!-- ==================== 3B-3. LİG SIRALAMASI ==================== -->
+    <div id="view-leaderboard" class="page-view hidden">
+      <div class="breadcrumb">Anasayfa / <span>Lig Sıralaması</span></div>
+      <section class="page-head rvl-deck-head">
+        <div class="rvl-head-main">
+          <span class="rvl-head-kicker">CANLI SIRALAMA • 30 DK ÖNBELLEK</span>
+          <h1 class="hero-title">Lig Sıralaması</h1>
+          <p class="hero-subtitle" id="lbSeasonMeta">Lig maçlarında toplanan puana göre ilk 100 oyuncu.</p>
+        </div>
+        <div class="rvl-head-stat">
+          <div class="results-counter">
+            <span id="lbCountText">Yükleniyor...</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="lb-podium" id="lbPodium"></section>
+
+      <section class="filter-panel lb-filter-bar">
+        <div class="lb-filter-row">
+          <div class="lb-div-pills" id="lbDivisionPills">
+            <button class="pill active" type="button" data-lb-div="">Tümü</button>
+            <button class="pill pill-gold" type="button" data-lb-div="6">Efsane</button>
+            <button class="pill pill-master" type="button" data-lb-div="5">Süper</button>
+            <button class="pill pill-elite" type="button" data-lb-div="4">Uzman</button>
+            <button class="pill pill-rare" type="button" data-lb-div="3">Ender</button>
+            <button class="pill pill-special" type="button" data-lb-div="2">Özel</button>
+            <button class="pill pill-normal" type="button" data-lb-div="1">Normal</button>
+          </div>
+          <div class="search-box lb-search-box">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="lbSearchInput" placeholder="Oyuncu ara..." autocomplete="off" />
+          </div>
+        </div>
+      </section>
+
+      <section class="table-card">
+        <div class="table-responsive">
+          <table class="players-table lb-table">
+            <thead>
+              <tr>
+                <th class="lb-col-rank">#</th>
+                <th class="lb-col-chg">DEĞİŞİM</th>
+                <th class="lb-col-player">OYUNCU</th>
+                <th class="lb-col-div">KÜME</th>
+                <th class="lb-col-rec">G-B-M</th>
+                <th class="lb-col-goals">GOL</th>
+                <th class="lb-col-form">SON MAÇLAR</th>
+                <th class="lb-col-pts">PUAN</th>
+              </tr>
+            </thead>
+            <tbody id="lbTableBody">
+              <tr><td colspan="8" class="loading-cell">Sıralama yükleniyor...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="lb-extra-section" id="lbExtraSection">
+        <div class="lb-extra-head">
+          <h2>Lig Dışı Listeler</h2>
+          <p>Seviye, maç, galibiyet, gol, altın ve GP sıralamalarında ilk 10.</p>
+        </div>
+        <div class="lb-extra-grid" id="lbExtraGrid"></div>
+      </section>
     </div>
 
     <!-- ==================== 3C. KÜME PAKETLERİ ==================== -->
