@@ -3464,6 +3464,7 @@
         const formHtml = r.form && r.form.length
           ? `<div class="lb-form-wrap">${r.form.map((f) => `<span class="lb-form-chip lb-form-${escHtml(f.toLowerCase())}">${escHtml(f)}</span>`).join("")}</div>`
           : `<span class="lb-change-flat">—</span>`;
+        const [gf = r.goals, ga = ""] = String(r.goals || "").split(":");
         return `
           <tr>
             <td class="lb-col-rank"><span class="lb-rank-num">${escHtml(r.rank)}</span></td>
@@ -3476,8 +3477,8 @@
               </a>
             </td>
             <td class="lb-col-div"><span class="lb-div-badge lb-div-${divCls}">${escHtml(r.division)}</span></td>
-            <td class="lb-col-rec"><span class="lb-rec-w">${escHtml(r.w)}</span> · ${escHtml(r.d)} · <span class="lb-rec-l">${escHtml(r.l)}</span></td>
-            <td class="lb-col-goals">${escHtml(r.goals)}</td>
+            <td class="lb-col-rec"><span class="lb-rec-grid"><span class="lb-rec-w">${escHtml(r.w)}</span><span class="lb-rec-sep">·</span><span class="lb-rec-d">${escHtml(r.d)}</span><span class="lb-rec-sep">·</span><span class="lb-rec-l">${escHtml(r.l)}</span></span></td>
+            <td class="lb-col-goals">${ga !== "" ? `<span class="lb-goals-grid"><span class="lb-gf">${escHtml(gf)}</span><span class="lb-g-sep">:</span><span class="lb-ga">${escHtml(ga)}</span></span>` : escHtml(r.goals)}</td>
             <td class="lb-col-form">${formHtml}</td>
             <td class="lb-col-pts"><strong>${escHtml(r.points)}</strong></td>
           </tr>
