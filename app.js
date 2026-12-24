@@ -2067,6 +2067,35 @@
     applyMode(saved);
   }
 
+  function initBgToggle() {
+    const savedOff = localStorage.getItem("rvl_no_bg") === "1";
+    const applyBgMode = (isOff) => {
+      document.body.classList.toggle("no-bg", isOff);
+      const btn = document.getElementById("bgToggleBtn");
+      if (btn) {
+        btn.classList.toggle("is-off", isOff);
+        btn.innerHTML = isOff ? "<span>🖼️</span><span>Arka Planı Aç</span>" : "<span>🖼️</span><span>Arka Planı Kapat</span>";
+        btn.setAttribute("aria-pressed", String(isOff));
+        btn.title = isOff ? "Arka plan görselini tekrar aç" : "Arka planı kapat ve sade tema rengi kullan";
+      }
+    };
+
+    const bgSelect = document.getElementById("bgThemeSelect");
+    if (bgSelect && bgSelect.parentNode && !document.getElementById("bgToggleBtn")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "bgToggleBtn";
+      btn.className = "color-mode-btn bg-toggle-btn";
+      bgSelect.insertAdjacentElement("beforebegin", btn);
+      btn.addEventListener("click", () => {
+        const nextOff = !document.body.classList.contains("no-bg");
+        localStorage.setItem("rvl_no_bg", nextOff ? "1" : "0");
+        applyBgMode(nextOff);
+      });
+    }
+    applyBgMode(savedOff);
+  }
+
   function initAnimMode() {
     const savedOff = localStorage.getItem("rvl_no_anim") === "1";
     const applyAnimMode = (isOff) => {
@@ -2100,6 +2129,7 @@
 
   function initNavigation() {
     initColorMode();
+    initBgToggle();
     initAnimMode();
     document.addEventListener("click", (e) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
