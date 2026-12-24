@@ -1450,28 +1450,68 @@
       });
     }
 
-    const advSubGrid = document.getElementById("advSubGrid");
-    if (advSubGrid && advSubGrid.children.length === 0) {
-      advSubGrid.innerHTML = SUB_STAT_NAMES.map((st) => `
-        <div class="adv-item adv-range-item" data-sub-idx="${st.idx}">
-          <div class="adv-range-head"><label>${st.name}</label><span class="adv-range-val">0 – ${STAT_RANGE_MAX}</span></div>
-          <div class="dual-range">
-            <div class="dual-range-track"></div>
-            <div class="dual-range-fill"></div>
-            <input type="range" class="dual-range-input dual-range-min" min="0" max="${STAT_RANGE_MAX}" value="0" aria-label="${st.name} Min" />
-            <input type="range" class="dual-range-input dual-range-max" min="0" max="${STAT_RANGE_MAX}" value="${STAT_RANGE_MAX}" aria-label="${st.name} Max" />
+    function buildGroupedStatMatrix({ panelId, mainAttr, subAttr, subGridId, onSubChange }) {
+      const panelEl = document.getElementById(panelId);
+      const subGridEl = document.getElementById(subGridId);
+      if (!panelEl || !subGridEl || panelEl.querySelector(".adv-stat-matrix")) return;
+
+      const cats = ["ofa", "def", "guc", "hiz", "tek", "zhn"];
+      const matrix = document.createElement("div");
+      matrix.className = "adv-stat-matrix";
+
+      for (const cat of cats) {
+        const col = document.createElement("div");
+        col.className = "adv-stat-col";
+        col.dataset.statCol = cat;
+
+        const mainEl = panelEl.querySelector(`.adv-range-item[${mainAttr}="${cat}"]`);
+        if (mainEl) {
+          mainEl.classList.add("adv-main-stat-item");
+          col.appendChild(mainEl);
+        }
+
+        const subsWrap = document.createElement("div");
+        subsWrap.className = "adv-stat-col-subs";
+        const catSubs = SUB_STAT_NAMES.filter((s) => s.cat === cat);
+        subsWrap.innerHTML = catSubs.map((st) => `
+          <div class="adv-item adv-range-item" ${subAttr}="${st.idx}">
+            <div class="adv-range-head"><label>${st.name}</label><span class="adv-range-val">0 – ${STAT_RANGE_MAX}</span></div>
+            <div class="dual-range">
+              <div class="dual-range-track"></div>
+              <div class="dual-range-fill"></div>
+              <input type="range" class="dual-range-input dual-range-min" min="0" max="${STAT_RANGE_MAX}" value="0" aria-label="${st.name} Min" />
+              <input type="range" class="dual-range-input dual-range-max" min="0" max="${STAT_RANGE_MAX}" value="${STAT_RANGE_MAX}" aria-label="${st.name} Max" />
+            </div>
           </div>
-        </div>
-      `).join("");
-      advSubGrid.querySelectorAll(".adv-range-item[data-sub-idx]").forEach((itemEl) => {
-        const si = Number(itemEl.dataset.subIdx);
-        bindDualRangeItem(itemEl, (mn, mx) => {
-          state.minSub[si] = mn;
-          state.maxSub[si] = mx;
-          applyFiltersDebounced();
-        });
+        `).join("");
+        col.appendChild(subsWrap);
+        matrix.appendChild(col);
+      }
+
+      const oldGrid = panelEl.querySelector(".adv-grid");
+      if (oldGrid) oldGrid.classList.add("adv-meta-row");
+      panelEl.insertBefore(matrix, panelEl.firstChild);
+
+      const subSection = subGridEl.closest(".adv-sub-section");
+      if (subSection) subSection.style.display = "none";
+
+      matrix.querySelectorAll(`.adv-range-item[${subAttr}]`).forEach((itemEl) => {
+        const si = Number(itemEl.getAttribute(subAttr));
+        bindDualRangeItem(itemEl, (mn, mx) => onSubChange(si, mn, mx));
       });
     }
+
+    buildGroupedStatMatrix({
+      panelId: "advFilterPanel",
+      mainAttr: "data-main-stat",
+      subAttr: "data-sub-idx",
+      subGridId: "advSubGrid",
+      onSubChange: (si, mn, mx) => {
+        state.minSub[si] = mn;
+        state.maxSub[si] = mx;
+        applyFiltersDebounced();
+      }
+    });
 
     function resetAllFiltersAndEmblem() {
       state.search = "";
@@ -3827,20 +3867,43 @@
       });
     }
 
-    const sqAdvSubGrid = document.getElementById("sqAdvSubGrid");
-    if (sqAdvSubGrid && sqAdvSubGrid.children.length === 0) {
-      sqAdvSubGrid.innerHTML = SUB_STAT_NAMES.map((st) => `
-        <div class="adv-item adv-range-item" data-sq-sub-idx="${st.idx}">
-          <div class="adv-range-head"><label>${st.name}</label><span class="adv-range-val">0 – ${STAT_RANGE_MAX}</span></div>
-          <div class="dual-range">
-            <div class="dual-range-track"></div>
-            <div class="dual-range-fill"></div>
-            <input type="range" class="dual-range-input dual-range-min" min="0" max="${STAT_RANGE_MAX}" value="0" aria-label="${st.name} Min" />
-            <input type="range" class="dual-range-input dual-range-max" min="0" max="${STAT_RANGE_MAX}" value="${STAT_RANGE_MAX}" aria-label="${st.name} Max" />
+    const sqSubGridEl = document.getElementById("sqAdvSubGrid");
+    const sqPanelEl = document.getElementById("sqAdvFilterPanel");
+    if (sqPanelEl && sqSubGridEl && !sqPanelEl.querySelector(".adv-stat-matrix")) {
+      const cats = ["ofa", "def", "guc", "hiz", "tek", "zhn"];
+      const matrix = document.createElement("div");
+      matrix.className = "adv-stat-matrix";
+      for (const cat of cats) {
+        const col = document.createElement("div");
+        col.className = "adv-stat-col";
+        col.dataset.statCol = cat;
+        const mainEl = sqPanelEl.querySelector(`.adv-range-item[data-sq-main-stat="${cat}"]`);
+        if (mainEl) {
+          mainEl.classList.add("adv-main-stat-item");
+          col.appendChild(mainEl);
+        }
+        const subsWrap = document.createElement("div");
+        subsWrap.className = "adv-stat-col-subs";
+        subsWrap.innerHTML = SUB_STAT_NAMES.filter((s) => s.cat === cat).map((st) => `
+          <div class="adv-item adv-range-item" data-sq-sub-idx="${st.idx}">
+            <div class="adv-range-head"><label>${st.name}</label><span class="adv-range-val">0 – ${STAT_RANGE_MAX}</span></div>
+            <div class="dual-range">
+              <div class="dual-range-track"></div>
+              <div class="dual-range-fill"></div>
+              <input type="range" class="dual-range-input dual-range-min" min="0" max="${STAT_RANGE_MAX}" value="0" aria-label="${st.name} Min" />
+              <input type="range" class="dual-range-input dual-range-max" min="0" max="${STAT_RANGE_MAX}" value="${STAT_RANGE_MAX}" aria-label="${st.name} Max" />
+            </div>
           </div>
-        </div>
-      `).join("");
-      sqAdvSubGrid.querySelectorAll(".adv-range-item[data-sq-sub-idx]").forEach((itemEl) => {
+        `).join("");
+        col.appendChild(subsWrap);
+        matrix.appendChild(col);
+      }
+      const oldGrid = sqPanelEl.querySelector(".adv-grid");
+      if (oldGrid) oldGrid.classList.add("adv-meta-row");
+      sqPanelEl.insertBefore(matrix, sqPanelEl.firstChild);
+      const subSection = sqSubGridEl.closest(".adv-sub-section");
+      if (subSection) subSection.style.display = "none";
+      matrix.querySelectorAll(".adv-range-item[data-sq-sub-idx]").forEach((itemEl) => {
         const si = Number(itemEl.dataset.sqSubIdx);
         bindDualRangeItem(itemEl, (mn, mx) => {
           sqState.minSub[si] = mn;

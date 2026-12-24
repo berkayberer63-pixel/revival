@@ -7,7 +7,7 @@
 
   const STORAGE_KEY = "rvl_bg_theme";
   const VALID_THEMES = ["cloud-sea", "volcano-night", "lantern-lake", "aurora-fjord", "kyoto-dusk", "frog", "black-hole"];
-  let activeTheme = "cloud-sea";
+  let activeTheme = "frog";
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved && VALID_THEMES.includes(saved)) activeTheme = saved;

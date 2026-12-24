@@ -4866,22 +4866,25 @@ body.theme-dark .div-gold-chip {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  border-color: rgba(99, 102, 241, 0.45);
-  padding: 5px 10px;
-  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  padding: 6px 12px !important;
+  border-radius: 4px !important;
   cursor: pointer;
   transition: all 0.14s ease;
 }
 
 .pill-skill:hover {
-  border-color: #6366f1;
+  border-color: var(--accent);
+  background: var(--bg-hover);
   color: var(--text-main);
 }
 
 .pill-skill.active {
-  background: #4f46e5;
-  border-color: #6366f1;
-  color: #fff;
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
 }
 
 .pill-skill-sub {
@@ -4901,40 +4904,46 @@ body.theme-dark .div-gold-chip {
 }
 
 .pill-skill-none.active {
-  background: #475569;
-  border-color: #64748b;
+  background: var(--accent-2) !important;
+  border-color: var(--accent) !important;
   border-style: solid;
-  color: #fff;
+  color: #fff !important;
 }
 
 body.theme-dark .pill-skill {
-  background: rgba(30, 41, 59, 0.75);
-  color: #cbd5e1;
-  border-color: rgba(129, 140, 248, 0.4);
+  background: #141417;
+  color: #a1a1aa;
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 body.theme-dark .pill-skill:hover {
-  border-color: #818cf8;
-  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #f4f4f5;
+  background: #1c1c21;
 }
 
 body.theme-dark .pill-skill.active {
-  background: #4f46e5;
-  border-color: #818cf8;
-  color: #fff;
+  background: #e4e4e7 !important;
+  border-color: #e4e4e7 !important;
+  color: #0a0a0b !important;
+}
+
+body.theme-dark .pill-skill.active .pill-skill-sub {
+  color: rgba(10, 10, 11, 0.72);
 }
 
 /* Detaylı Filtre: Min-Max Dual Range Slider */
 .adv-range-item {
   background: var(--bg-input);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 7px 10px 8px;
-  transition: border-color 0.14s ease;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .adv-range-item.is-filtered {
-  border-color: #6366f1;
+  border-color: var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .adv-range-head {
@@ -4953,7 +4962,7 @@ body.theme-dark .pill-skill.active {
 }
 
 .adv-range-item.is-filtered .adv-range-val {
-  color: #4f46e5;
+  color: var(--accent);
 }
 
 .dual-range {
@@ -4967,23 +4976,24 @@ body.theme-dark .pill-skill.active {
   position: absolute;
   left: 0;
   right: 0;
-  height: 5px;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.35);
+  height: 6px;
+  border-radius: 2px;
+  background: rgba(52, 92, 50, 0.14);
+  border: 1px solid var(--border-subtle);
 }
 
 .dual-range-fill {
   position: absolute;
-  height: 5px;
-  border-radius: 999px;
-  background: #6366f1;
+  height: 6px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
   left: 0;
   width: 100%;
   pointer-events: none;
 }
 
 .adv-range-item.is-filtered .dual-range-fill {
-  background: #4f46e5;
+  background: var(--accent);
 }
 
 .adv-item .dual-range-input {
@@ -5009,12 +5019,12 @@ body.theme-dark .pill-skill.active {
   -webkit-appearance: none;
   appearance: none;
   pointer-events: auto;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 2px solid #4f46e5;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--accent);
+  border: 2px solid var(--bg-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   cursor: grab;
   transition: transform 0.1s ease;
 }
@@ -5026,12 +5036,12 @@ body.theme-dark .pill-skill.active {
 
 .dual-range-input::-moz-range-thumb {
   pointer-events: auto;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 2px solid #4f46e5;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--accent);
+  border: 2px solid var(--bg-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   cursor: grab;
   transition: transform 0.1s ease;
 }
@@ -5042,25 +5052,34 @@ body.theme-dark .pill-skill.active {
 }
 
 body.theme-dark .adv-range-item.is-filtered {
-  border-color: #818cf8;
+  border-color: var(--accent);
 }
 
 body.theme-dark .adv-range-item.is-filtered .adv-range-val {
-  color: #818cf8;
+  color: var(--accent);
 }
 
 body.theme-dark .dual-range-track {
-  background: rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+body.theme-dark .dual-range-fill {
+  background: linear-gradient(90deg, #52525b, #d4d4d8);
+}
+
+body.theme-dark .adv-range-item.is-filtered .dual-range-fill {
+  background: #e4e4e7;
 }
 
 body.theme-dark .dual-range-input::-webkit-slider-thumb {
-  background: #0f172a;
-  border-color: #818cf8;
+  background: #e4e4e7;
+  border-color: #0a0a0b;
 }
 
 body.theme-dark .dual-range-input::-moz-range-thumb {
-  background: #0f172a;
-  border-color: #818cf8;
+  background: #e4e4e7;
+  border-color: #0a0a0b;
 }
 
 /* Kadro Oyuncu Havuzu: Detaylı Filtre */
@@ -5078,6 +5097,88 @@ body.theme-dark .dual-range-input::-moz-range-thumb {
 
 .sq-adv-filter-panel {
   margin-top: 2px;
+}
+
+.adv-stat-matrix {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+  margin-bottom: 12px;
+}
+
+.adv-stat-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 2px;
+  background: var(--bg-card-alt);
+  border: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+.adv-main-stat-item {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.adv-main-stat-item .adv-range-head label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+}
+
+.adv-stat-col-subs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adv-grid.adv-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.adv-grid.adv-meta-row .adv-item {
+  min-width: 160px;
+}
+
+@media (max-width: 1180px) {
+  .adv-stat-matrix {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .adv-stat-matrix {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.sq-adv-filter-panel .adv-stat-matrix {
+  gap: 6px;
+}
+
+.sq-adv-filter-panel .adv-stat-col {
+  padding: 7px 6px;
+  gap: 6px;
+}
+
+@media (max-width: 1320px) {
+  .sq-adv-filter-panel .adv-stat-matrix {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .sq-adv-filter-panel .adv-stat-matrix {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .sq-adv-grid {
@@ -5195,39 +5296,43 @@ body.theme-dark .sq-pool-row:hover {
 }
 
 .pill-foot {
-  border-color: rgba(16, 185, 129, 0.45);
-  padding: 5px 12px;
-  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  padding: 6px 14px !important;
+  border-radius: 4px !important;
   cursor: pointer;
   transition: all 0.14s ease;
 }
 
 .pill-foot:hover {
-  border-color: #10b981;
+  border-color: var(--accent);
+  background: var(--bg-hover);
   color: var(--text-main);
 }
 
 .pill-foot.active {
-  background: #059669;
-  border-color: #10b981;
-  color: #fff;
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
 }
 
 body.theme-dark .pill-foot {
-  background: rgba(30, 41, 59, 0.75);
-  color: #cbd5e1;
-  border-color: rgba(52, 211, 153, 0.4);
+  background: #141417;
+  color: #a1a1aa;
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 body.theme-dark .pill-foot:hover {
-  border-color: #34d399;
-  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #f4f4f5;
+  background: #1c1c21;
 }
 
 body.theme-dark .pill-foot.active {
-  background: #059669;
-  border-color: #34d399;
-  color: #fff;
+  background: #e4e4e7 !important;
+  border-color: #e4e4e7 !important;
+  color: #0a0a0b !important;
 }
 
 /* Kart yüklenirken CSS şablonu flash'ını gizle + enderlik parıltı katmanı */
