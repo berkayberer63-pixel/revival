@@ -1834,6 +1834,37 @@ body.theme-dark .rvl-head-stat {
   gap: 6px;
 }
 
+.rvl-chip-strip .pill.active {
+  background: #0369a1 !important;
+  border-color: #38bdf8 !important;
+  color: #fff !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.rvl-chip-strip .pill-dot-tr.active {
+  background: #b91c1c !important;
+  border-color: #ef4444 !important;
+}
+
+.rvl-chip-strip .pill-dot-sa.active {
+  background: #0369a1 !important;
+  border-color: #38bdf8 !important;
+}
+
+.rvl-chip-strip .pill-dot-ka.active {
+  background: #b45309 !important;
+  border-color: #f59e0b !important;
+}
+
+.rvl-chip-strip .pill-dot-mt.active {
+  background: #15803d !important;
+  border-color: #22c55e !important;
+}
+
+.rvl-chip-strip .pill.active .dot {
+  background: #fff !important;
+}
+
 .rvl-star-segmented {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
