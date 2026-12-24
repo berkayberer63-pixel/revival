@@ -4849,6 +4849,140 @@ body.theme-dark .div-gold-chip {
   }
 }
 
+.div-season-table {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.div-season-head {
+  display: grid;
+  grid-template-columns: 130px minmax(290px, 1.35fr) minmax(180px, 1fr) minmax(210px, 1.1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 10px 16px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.div-season-head small {
+  font-weight: 600;
+  text-transform: none;
+  color: var(--text-dim);
+  margin-left: 4px;
+}
+
+.div-season-row {
+  display: grid;
+  grid-template-columns: 130px minmax(290px, 1.35fr) minmax(180px, 1fr) minmax(210px, 1.1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--div-accent, #3b82f6);
+  border-radius: 10px;
+}
+
+.div-steps-wrap {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.div-step-box {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: var(--bg-card-alt);
+  border: 1px solid var(--border-subtle);
+}
+
+.div-step-box.div-step-top {
+  border-color: #eab308;
+  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.25);
+}
+
+.div-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: var(--div-accent, #3b82f6);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.div-step-gold {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #b45309;
+  font-variant-numeric: tabular-nums;
+}
+
+body.theme-dark .div-step-gold {
+  color: #fde047;
+}
+
+.div-peak-val {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.div-season-val {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.div-untradeable-badge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.div-gp-bonus {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #15803d;
+}
+
+body.theme-dark .div-gp-bonus {
+  color: #4ade80;
+}
+
+@media (max-width: 900px) {
+  .div-season-head {
+    display: none;
+  }
+  .div-season-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
 /* Detaylı Filtre: Yetenekler */
 .adv-skill-section {
   margin-top: 12px;

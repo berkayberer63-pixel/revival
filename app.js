@@ -2952,94 +2952,69 @@
   }
 
   // =========================================================================
-  // 3C. KÜME PAKETLERİ SAYFASI
+  // 3C. KÜME SEZON SONU ÖDÜLLERİ SAYFASI
   // =========================================================================
   const DIVISION_REWARDS = [
     {
       key: "Gold",
-      name: "Efsane Küme",
+      name: "Efsane",
       accent: "#eab308",
-      rows: [
-        { type: "Düşme", gold: "90.000 Altın", items: [{ name: "Milli yüksek dereceli paket" }] },
-        { type: "Kalma", gold: "105.000 Altın", items: [{ name: "100 Ball" }] },
-        { type: "Yükselme", gold: "100.000 Altın", items: [{ name: "Ender oyuncu paketi" }] },
-        { type: "Şampiyonluk", gold: "120.000 Altın", items: [{ name: "2× Ender oyuncu paketi" }] },
-        { type: "En Yüksek Küme", gold: "1.000.000 Altın", items: [] },
-        { type: "Final sezonu", gold: "—", items: [{ name: "Uzman oyuncu paketi (2027 dahil bütün yıllar)" }] }
-      ]
+      tiers: [{ step: 3, gold: "500.000" }, { step: 2, gold: "600.000" }, { step: 1, gold: "750.000" }],
+      peak: "Ender Oyuncu Paketi (3)",
+      season: "Uzman Oyuncu Paketi (1)",
+      untradeable: false,
+      gp: ""
     },
     {
       key: "Master",
-      name: "Süper Küme",
+      name: "Süper",
       accent: "#94a3b8",
-      rows: [
-        { type: "Düşme", gold: "37.500 Altın", items: [{ name: "Çoklu booster %30" }] },
-        { type: "Kalma", gold: "52.500 Altın", items: [{ name: "Özel+ forvet paketi (10)" }] },
-        { type: "Yükselme", gold: "60.000 Altın", items: [{ name: "Şanslı altın paketi" }] },
-        { type: "Şampiyonluk", gold: "67.500 Altın", items: [{ name: "Şanslı kart paketi" }] },
-        { type: "En Yüksek Küme", gold: "200.000 Altın", items: [] },
-        { type: "Final sezonu", gold: "—", items: [{ name: "2× Ender oyuncu paketi" }, { name: "Muhtemelen + İspanya ligi paketi" }] }
-      ]
+      tiers: [{ step: 3, gold: "250.000" }, { step: 2, gold: "325.000" }, { step: 1, gold: "400.000" }],
+      peak: "Ender Oyuncu Paketi (2)",
+      season: "Uzman Oyuncu Paketi (1)",
+      untradeable: true,
+      gp: ""
     },
     {
       key: "Elite",
-      name: "Uzman Küme",
+      name: "Uzman",
       accent: "#a855f7",
-      rows: [
-        { type: "Düşme", gold: "22.500 Altın", items: [{ name: "Kondisyon paketi (10)" }] },
-        { type: "Kalma", gold: "37.500 Altın", items: [{ name: "Aksesuar paketi (3)" }] },
-        { type: "Yükselme", gold: "52.500 Altın", items: [{ name: "Milli yüksek dereceli paket" }] },
-        { type: "Şampiyonluk", gold: "75.000 Altın", items: [{ name: "Ender kart" }, { name: "Güney Avrupa Özel+ (10)" }] },
-        { type: "En Yüksek Küme", gold: "100.000 Altın", items: [] },
-        { type: "Final sezonu", gold: "—", items: [{ name: "Ender oyuncu paketi" }, { name: "Muhtemelen + İngiltere ligi paketi" }] }
-      ]
+      tiers: [{ step: 3, gold: "150.000" }, { step: 2, gold: "180.000" }, { step: 1, gold: "210.000" }],
+      peak: "Ender Oyuncu Paketi (1)",
+      season: "Ender Oyuncu Paketi (3)",
+      untradeable: false,
+      gp: "+ 4.000 GP"
     },
     {
       key: "Rare",
-      name: "Ender Küme",
+      name: "Ender",
       accent: "#ef4444",
-      rows: [
-        { type: "Düşme", gold: "15.000 Altın", items: [{ name: "Özel Amblem Paketi (10)", packId: "ESC00010" }] },
-        { type: "Kalma", gold: "22.500 Altın", items: [{ name: "Özel+ forvet paketi (5)" }] },
-        { type: "Yükselme", gold: "37.500 Altın", items: [{ name: "Güney Avrupa Özel+ (10)" }] },
-        { type: "Şampiyonluk", gold: "67.500 Altın", items: [{ name: "Ender kart" }, { name: "Türkiye Özel+ (10)" }] },
-        { type: "En Yüksek Küme", gold: "80.000 Altın", items: [] },
-        { type: "Final sezonu", gold: "—", items: [{ name: "Güney Avrupa Özel+ (10)" }, { name: "Muhtemelen + Türkiye ve Kuzey Avrupa paketleri" }] }
-      ]
+      tiers: [{ step: 3, gold: "100.000" }, { step: 2, gold: "115.000" }, { step: 1, gold: "130.000" }],
+      peak: "Ender Oyuncu Paketi (1)",
+      season: "Ender Oyuncu Paketi (2)",
+      untradeable: false,
+      gp: "+ 2.000 GP"
     },
     {
       key: "Special",
-      name: "Özel Küme",
+      name: "Özel",
       accent: "#f97316",
-      rows: [
-        { type: "Düşme", gold: "7.500 Altın", items: [{ name: "Altın booster %30" }] },
-        { type: "Kalma", gold: "15.000 Altın", items: [{ name: "Çoklu booster %30" }] },
-        { type: "Yükselme", gold: "30.000 Altın", items: [{ name: "Rastgele altın paketi (5)" }] },
-        { type: "Şampiyonluk", gold: "60.000 Altın", items: [{ name: "Ender kart" }, { name: "Rastgele altın paketi (10)" }] },
-        { type: "En Yüksek Küme", gold: "70.000 Altın", items: [] },
-        { type: "Final sezonu", gold: "—", items: [{ name: "Güney Avrupa Özel+ (10)" }, { name: "Muhtemelen + Türkiye paketi (10)" }] }
-      ]
+      tiers: [{ step: 3, gold: "60.000" }, { step: 2, gold: "70.000" }, { step: 1, gold: "85.000" }],
+      peak: "Tam Paket (20)",
+      season: "Özel Türkiye Ligi Paketi (10)",
+      untradeable: false,
+      gp: ""
     },
     {
       key: "Normal",
-      name: "Normal Küme",
-      accent: "#64748b",
-      rows: [
-        { type: "Düşme", gold: "4.500 Altın", items: [{ name: "Entegre paket (5)" }] },
-        { type: "Kalma", gold: "7.500 Altın", items: [{ name: "Entegre paket (10)" }] },
-        { type: "Yükselme", gold: "15.000 Altın", items: [{ name: "Entegre paket (20)" }] },
-        { type: "Şampiyonluk", gold: "45.000 Altın", items: [{ name: "Kuzey Avrupa Özel+ paket (10)" }] },
-        { type: "En Yüksek Küme", gold: "50.000 Altın", items: [] },
-        { type: "Final sezonu", gold: "—", items: [{ name: "Türkiye Özel+ paketi (10)" }] }
-      ]
+      name: "Normal",
+      accent: "#3b82f6",
+      tiers: [{ step: 3, gold: "30.000" }, { step: 2, gold: "35.000" }, { step: 1, gold: "45.000" }],
+      peak: "Tam Paket (10)",
+      season: "Türkiye Ligi Paketi (10)",
+      untradeable: false,
+      gp: ""
     }
-  ];
-
-  const LUCKY_CARD_ODDS = [
-    { odds: "%53,6", rewards: ["Aksesuar paketi (10)"] },
-    { odds: "%4,1", rewards: ["Ekipman paketi (5)", "Kulüp EXP booster'ı", "Oyuncu EXP booster'ı", "Draft bileti", "75.000 Altın", "50.000 Altın", "Kondisyon paketi (10)"] },
-    { odds: "%2,1", rewards: ["Ender oyuncu paketi", "100 Ball", "Draft bileti", "Çoklu booster", "Şanslı altın paketi", "150.000 Altın", "100.000 Altın", "Gelişmiş entegre paket (20)"] },
-    { odds: "%0,18", rewards: ["500.000 Altın", "350.000 Altın"] }
   ];
 
   let activeDivisionFilter = "all";
@@ -3060,70 +3035,41 @@
   function renderDivisionsView() {
     const grid = document.getElementById("divisionsGrid");
     if (!grid) return;
-    const packs = Array.isArray(window.CARDPACKS_DATA) ? window.CARDPACKS_DATA : [];
-    const packById = new Map(packs.map((pack) => [pack.id, pack]));
-    const getRewardItemName = (item) => {
-      if (item.displayName) return item.displayName;
-      const pack = item.packId ? packById.get(item.packId) : null;
-      if (!pack) return item.name;
-      const countSuffix = item.name.match(/\s+x\d+$/);
-      return pack.name + (countSuffix ? countSuffix[0] : "");
-    };
     const list = activeDivisionFilter === "all"
       ? DIVISION_REWARDS
       : DIVISION_REWARDS.filter((d) => d.key === activeDivisionFilter);
 
-    grid.innerHTML = list.map((div) => `
-      <article class="div-card" style="--div-accent:${div.accent}">
-        <div class="div-card-head">
-          <span class="grade-badge grade-${div.key}">${div.name}</span>
-          <span class="div-card-sub">Lig sezonu ödülleri</span>
+    grid.innerHTML = `
+      <div class="div-season-table">
+        <div class="div-season-head">
+          <div>Küme</div>
+          <div>Altın <small>basamak 3 · 2 · 1</small></div>
+          <div>Zirve ödülü <small>(1. basamak)</small></div>
+          <div>Sezon sonu küme ödülü</div>
         </div>
-        <div class="div-rows">
-          ${div.rows.map((r) => `
-            <div class="div-tier-row">
-              <div class="div-tier-left">
-                <span class="div-tier-label">${r.type}</span>
-                ${r.gold !== "—" ? `<span class="div-gold-chip">${r.gold}</span>` : ""}
-              </div>
-              <div class="div-tier-items">
-                ${r.items.map((it) => it.packId
-                  ? `<button type="button" class="div-item-chip div-item-link" data-div-pack="${it.packId}">${getRewardItemName(it)} ↗</button>`
-                  : `<span class="div-item-chip">${getRewardItemName(it)}</span>`
-                ).join("")}
-              </div>
+        ${list.map((div) => `
+          <article class="div-season-row" style="--div-accent:${div.accent}">
+            <div class="div-season-col-name">
+              <span class="grade-badge grade-${div.key}">${div.name}</span>
             </div>
-          `).join("")}
-        </div>
-      </article>
-    `).join("") + `
-      <article class="div-card" style="--div-accent:#3b82f6">
-        <div class="div-card-head">
-          <span class="grade-badge">Şanslı Kart Paketi</span>
-          <span class="div-card-sub">Ödül çıkma olasılıkları · verilen oranlar toplamı %99,46</span>
-        </div>
-        <div class="div-rows">
-          ${LUCKY_CARD_ODDS.map((group) => `
-            <div class="div-tier-row">
-              <div class="div-tier-left">
-                <span class="div-tier-label">Her ödül için</span>
-                <span class="div-gold-chip">${group.odds}</span>
-              </div>
-              <div class="div-tier-items">
-                ${group.rewards.map((reward) => `<span class="div-item-chip">${reward}</span>`).join("")}
-              </div>
+            <div class="div-steps-wrap">
+              ${div.tiers.map((t) => `
+                <div class="div-step-box${t.step === 1 ? " div-step-top" : ""}">
+                  <span class="div-step-num">${t.step}</span>
+                  <span class="div-step-gold">${t.gold}</span>
+                </div>
+              `).join("")}
             </div>
-          `).join("")}
-        </div>
-      </article>
+            <div class="div-peak-val">${div.peak}</div>
+            <div class="div-season-val">
+              <span>${div.season}</span>
+              ${div.untradeable ? `<span class="div-untradeable-badge">Satılamaz</span>` : ""}
+              ${div.gp ? `<span class="div-gp-bonus">${div.gp}</span>` : ""}
+            </div>
+          </article>
+        `).join("")}
+      </div>
     `;
-
-    grid.querySelectorAll(".div-item-link[data-div-pack]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const pk = packs.find((x) => x.id === btn.dataset.divPack);
-        if (pk) openPackDetailModal(pk);
-      });
-    });
   }
 
   // =========================================================================
