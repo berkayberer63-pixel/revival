@@ -219,6 +219,34 @@ export function parseLeaderboardsHtml(html) {
   return { seasonMeta, rows, extraLists };
 }
 
+export function buildRankMap(rows) {
+  const map = {};
+  for (const r of rows || []) {
+    const n = Number(r.rank);
+    if (r.name && Number.isFinite(n) && n > 0) {
+      map[r.name] = n;
+    }
+  }
+  return map;
+}
+
+export function applyLeaderboardDiff(rows, prevRanks) {
+  if (!prevRanks || Object.keys(prevRanks).length === 0) return rows;
+  for (const r of rows || []) {
+    const newRank = Number(r.rank);
+    const oldRank = Number(prevRanks[r.name]);
+    if (Number.isFinite(oldRank) && oldRank > 0 && Number.isFinite(newRank) && newRank > 0) {
+      const diff = oldRank - newRank;
+      if (diff > 0) r.change = `▲ ${diff}`;
+      else if (diff < 0) r.change = `▼ ${Math.abs(diff)}`;
+      else r.change = "—";
+    } else if (Number.isFinite(newRank) && newRank > 0) {
+      r.change = "yeni";
+    }
+  }
+  return rows;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -335,7 +363,7 @@ export default {
       }
 
       const cache = caches.default;
-      const cacheKey = new Request(`https://cache.revival.local/api/leaderboards?v=2&division=${division}`, { method: "GET" });
+      const cacheKey = new Request(`https://cache.revival.local/api/leaderboards?v=3&division=${division}`, { method: "GET" });
       const cached = await cache.match(cacheKey);
       if (cached) return withSecurityHeaders(cached, true);
 
@@ -350,12 +378,49 @@ export default {
         }
         const html = await res.text();
         const parsed = parseLeaderboardsHtml(html);
+
+        const snapKvKey = `lb_snap_v1_${division || "all"}`;
+        const snapCacheKey = new Request(`https://cache.revival.local/api/leaderboards-snap?v=1&division=${division}`, { method: "GET" });
+        let prevSnap = null;
+        try {
+          if (env.CLICKS_KV) {
+            const rawSnap = await env.CLICKS_KV.get(snapKvKey);
+            if (rawSnap) prevSnap = JSON.parse(rawSnap);
+          }
+          if (!prevSnap) {
+            const cachedSnap = await cache.match(snapCacheKey);
+            if (cachedSnap) prevSnap = await cachedSnap.json();
+          }
+        } catch (_) {
+          prevSnap = null;
+        }
+
+        const prevRanks = prevSnap && prevSnap.current ? prevSnap.current : null;
+        const currentRanks = buildRankMap(parsed.rows);
+        applyLeaderboardDiff(parsed.rows, prevRanks);
+
+        const nextSnap = { ts: Date.now(), current: currentRanks, prev: prevRanks || {} };
+        const snapWrites = [
+          cache.put(
+            snapCacheKey,
+            new Response(JSON.stringify(nextSnap), {
+              headers: {
+                "Content-Type": "application/json; charset=utf-8",
+                "Cache-Control": "public, max-age=86400"
+              }
+            })
+          )
+        ];
+        if (env.CLICKS_KV) {
+          snapWrites.push(env.CLICKS_KV.put(snapKvKey, JSON.stringify(nextSnap)));
+        }
+
         const out = jsonResponse(
           { division, ...parsed, fetchedAt: new Date().toISOString() },
           200,
           { "Cache-Control": "public, max-age=1800" }
         );
-        ctx.waitUntil(cache.put(cacheKey, out.clone()));
+        ctx.waitUntil(Promise.all([cache.put(cacheKey, out.clone()), ...snapWrites]));
         return out;
       } catch (_) {
         return jsonResponse({ error: "Sıralama verisi alınamadı" }, 502);
