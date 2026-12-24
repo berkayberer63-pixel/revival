@@ -41,6 +41,12 @@ export function parseCardStatsHtml(html) {
   const marketMatch = html.match(/<section[^>]*aria-labelledby="market"[\s\S]*?<\/section>/);
   if (marketMatch) {
     const mHtml = marketMatch[0];
+    const panelMatch = mHtml.match(/<div[^>]*class="[^"]*panel[^"]*"[^>]*>([\s\S]*?)<\/div>/);
+    const pMatches = [...mHtml.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((p) => stripTags(p[1]));
+    const panelText = panelMatch
+      ? stripTags(panelMatch[1])
+      : (pMatches.length > 1 ? pMatches[pMatches.length - 1] : "");
+
     if (!mHtml.includes("pazarda satılmadı")) {
       const capMatch = mHtml.match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/);
       const capSpans = capMatch
@@ -55,7 +61,6 @@ export function parseCardStatsHtml(html) {
       const xSpans = [...xLast.matchAll(/<span[^>]*>([\s\S]*?)<\/span>/g)].map((s) => stripTags(s[1]));
 
       const paths = [...mHtml.matchAll(/<path[^>]*\sd="([^"]+)"[^>]*>/g)].map((p) => p[1]);
-      const pMatches = [...mHtml.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((p) => stripTags(p[1]));
       const salesSummary = pMatches.find((t) => t.includes("toplam") && t.includes("satış")) || "";
 
       if (paths.length >= 2) {
@@ -72,7 +77,22 @@ export function parseCardStatsHtml(html) {
           areaPath: paths[0],
           linePath: paths[1]
         };
+      } else if (panelText && (panelText.includes("satış var") || panelText.includes("medyan"))) {
+        const dateMatch = panelText.match(/satış var:\s*([^,]+),/i);
+        const priceMatch = panelText.match(/medyan\s+([\d.,]+)\s*altın/i);
+        market = {
+          hasSales: true,
+          singleDay: true,
+          latestPrice: priceMatch ? priceMatch[1] : "—",
+          latestLabel: dateMatch ? `altın · ${dateMatch[1].trim()}` : "altın",
+          salesSummary: panelText,
+          message: panelText
+        };
+      } else if (panelText) {
+        market.message = panelText;
       }
+    } else if (panelText) {
+      market.message = panelText;
     }
   }
 
@@ -104,7 +124,7 @@ export default {
       }
 
       const cache = caches.default;
-      const cacheKey = new Request(`https://cache.revival.local/api/card-stats?id=${id}`, { method: "GET" });
+      const cacheKey = new Request(`https://cache.revival.local/api/card-stats?v=2&id=${id}`, { method: "GET" });
       const cached = await cache.match(cacheKey);
       if (cached) return cached;
 

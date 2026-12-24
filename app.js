@@ -906,6 +906,14 @@
         </div>
         ${m.salesSummary ? `<p class="dls-meta">${m.salesSummary}</p>` : ""}
       `;
+    } else if (m.hasSales && m.singleDay) {
+      marketHtml = `
+        <div class="dls-price-head">
+          <span class="dls-price-val">${m.latestPrice}</span>
+          <span class="dls-price-lbl">${m.latestLabel || "altın"}</span>
+        </div>
+        <p class="dls-meta">${m.message || m.salesSummary || ""}</p>
+      `;
     } else {
       marketHtml = `<p class="dls-empty">${m.message || "Son 90 günde bu kart pazarda satılmadı."}</p>`;
     }
