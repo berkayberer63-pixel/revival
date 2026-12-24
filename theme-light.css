@@ -179,6 +179,78 @@ body {
   border-radius: var(--radius-sm);
 }
 
+/* Açık Mod Sol Sidebar — Gradyan Yeşil (#1b341a -> #345c32 -> #657736) */
+body:not(.theme-dark) .navbar {
+  background: linear-gradient(180deg, #1b341a 0%, #345c32 55%, #657736 100%);
+  border-right: 1px solid rgba(196, 214, 122, 0.25);
+  box-shadow: 4px 0 24px -8px rgba(18, 35, 17, 0.35);
+}
+
+body:not(.theme-dark) .navbar .brand-logo-img {
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+
+body:not(.theme-dark) .navbar .brand-rvl {
+  color: #d4e68a;
+}
+
+body:not(.theme-dark) .navbar .brand-tracker {
+  color: #ffffff;
+}
+
+body:not(.theme-dark) .navbar .nav-links::before {
+  color: rgba(226, 238, 214, 0.62);
+}
+
+body:not(.theme-dark) .navbar .nav-link {
+  color: rgba(240, 247, 235, 0.82);
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+body:not(.theme-dark) .navbar .nav-link:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.13);
+}
+
+body:not(.theme-dark) .navbar .nav-link.active {
+  color: #162a15;
+  background: #f5f9ef;
+  font-weight: 700;
+  box-shadow: inset 4px 0 0 #9cac54, 0 4px 12px -2px rgba(10, 24, 10, 0.32);
+}
+
+body:not(.theme-dark) .navbar .color-mode-btn,
+body:not(.theme-dark) .navbar .bg-theme-select {
+  background: rgba(14, 29, 13, 0.36) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #f4f8ee !important;
+}
+
+body:not(.theme-dark) .navbar .color-mode-btn:hover,
+body:not(.theme-dark) .navbar .bg-theme-select:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(212, 230, 138, 0.65) !important;
+  color: #ffffff !important;
+}
+
+body:not(.theme-dark) .navbar .bg-theme-select option {
+  background: #1f3b1e;
+  color: #f4f8ee;
+}
+
+body:not(.theme-dark) .navbar .anim-toggle-btn.is-off {
+  background: rgba(251, 191, 36, 0.2) !important;
+  border-color: rgba(251, 191, 36, 0.6) !important;
+  color: #fde68a !important;
+}
+
+body:not(.theme-dark) .navbar .db-badge {
+  background: rgba(14, 29, 13, 0.34);
+  border-color: rgba(212, 230, 138, 0.35);
+  color: #e4f0cf;
+}
+
 /* ---------- Ana içerik ---------- */
 .main-container {
   max-width: 1280px;
@@ -636,6 +708,7 @@ input:focus {
   .nav-links::before { display: none; }
   .nav-link { padding: 8px 10px; white-space: nowrap; }
   .nav-link.active { box-shadow: inset 0 -2px 0 var(--accent); }
+  body:not(.theme-dark) .navbar .nav-link.active { box-shadow: inset 0 -3px 0 #9cac54, 0 2px 8px rgba(10, 24, 10, 0.25); }
   .bg-theme-select { margin-top: 0; }
   .color-mode-btn { margin-top: 0; width: auto; }
   .nav-right { display: none; }
