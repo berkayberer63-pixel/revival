@@ -30,20 +30,10 @@
 </head>
 <body data-page="privacy">
   <script>try{if(localStorage.getItem("rvl_color_mode")==="dark")document.body.classList.add("theme-dark");if(localStorage.getItem("rvl_no_anim")==="1")document.body.classList.add("no-anim");}catch(_){}</script>
-  <canvas id="asciiBgCanvas" aria-hidden="true"></canvas>
   <!-- Top Navbar -->
   <header class="navbar">
     <div class="nav-container">
       <div class="nav-left">
-        <select id="bgThemeSelect" class="bg-theme-select" title="Arka Plan Teması Seç">
-          <option value="cloud-sea">🌅 Bulut Denizi</option>
-          <option value="volcano-night">🌋 Yanardağ Gecesi</option>
-          <option value="lantern-lake">🏮 Fener Gölü</option>
-          <option value="aurora-fjord">🌌 Aurora Fiyort</option>
-          <option value="kyoto-dusk">⛩️ Kyoto Akşamı</option>
-          <option value="frog">🐸 Kurbağa</option>
-          <option value="black-hole">🕳️ Kara Delik</option>
-        </select>
         <a href="/" class="brand" data-nav="home">
           <img class="brand-logo-img" src="assets/logo-sm.jpg" alt="RVL" width="24" height="24" decoding="async" />
           <span class="brand-rvl">Revival</span> <span class="brand-tracker">Kartları</span>
@@ -113,8 +103,6 @@
       </div>
     </article>
   </main>
-
-  <script defer src="ascii-bg.js"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("rvl_color_mode") || "light";
@@ -127,14 +115,14 @@
           btn.setAttribute("aria-pressed", String(isDark));
         }
       };
-      const bgSelect = document.getElementById("bgThemeSelect");
-      if (bgSelect && bgSelect.parentNode && !document.getElementById("colorModeToggle")) {
+      const navLeft = document.querySelector(".navbar .nav-left");
+      if (navLeft && !document.getElementById("colorModeToggle")) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.id = "colorModeToggle";
         btn.className = "color-mode-btn";
         btn.title = "Açık / Karanlık Mod Değiştir";
-        bgSelect.insertAdjacentElement("beforebegin", btn);
+        navLeft.appendChild(btn);
         btn.addEventListener("click", () => {
           const next = document.body.classList.contains("theme-dark") ? "light" : "dark";
           localStorage.setItem("rvl_color_mode", next);

@@ -2050,14 +2050,14 @@
         btn.setAttribute("aria-pressed", String(isDark));
       }
     };
-    const bgSelect = document.getElementById("bgThemeSelect");
-    if (bgSelect && bgSelect.parentNode && !document.getElementById("colorModeToggle")) {
+    const navLeft = document.querySelector(".navbar .nav-left");
+    if (navLeft && !document.getElementById("colorModeToggle")) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.id = "colorModeToggle";
       btn.className = "color-mode-btn";
       btn.title = "Açık / Karanlık Mod Değiştir";
-      bgSelect.insertAdjacentElement("beforebegin", btn);
+      navLeft.appendChild(btn);
       btn.addEventListener("click", () => {
         const next = document.body.classList.contains("theme-dark") ? "light" : "dark";
         localStorage.setItem("rvl_color_mode", next);
@@ -2065,35 +2065,6 @@
       });
     }
     applyMode(saved);
-  }
-
-  function initBgToggle() {
-    const savedOff = localStorage.getItem("rvl_no_bg") === "1";
-    const applyBgMode = (isOff) => {
-      document.body.classList.toggle("no-bg", isOff);
-      const btn = document.getElementById("bgToggleBtn");
-      if (btn) {
-        btn.classList.toggle("is-off", isOff);
-        btn.innerHTML = isOff ? "<span>🖼️</span><span>Arka Planı Aç</span>" : "<span>🖼️</span><span>Arka Planı Kapat</span>";
-        btn.setAttribute("aria-pressed", String(isOff));
-        btn.title = isOff ? "Arka plan görselini tekrar aç" : "Arka planı kapat ve sade tema rengi kullan";
-      }
-    };
-
-    const bgSelect = document.getElementById("bgThemeSelect");
-    if (bgSelect && bgSelect.parentNode && !document.getElementById("bgToggleBtn")) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "bgToggleBtn";
-      btn.className = "color-mode-btn bg-toggle-btn";
-      bgSelect.insertAdjacentElement("beforebegin", btn);
-      btn.addEventListener("click", () => {
-        const nextOff = !document.body.classList.contains("no-bg");
-        localStorage.setItem("rvl_no_bg", nextOff ? "1" : "0");
-        applyBgMode(nextOff);
-      });
-    }
-    applyBgMode(savedOff);
   }
 
   function initAnimMode() {
@@ -2111,13 +2082,13 @@
       window.dispatchEvent(new CustomEvent("rvl:anim-change", { detail: { paused: isOff } }));
     };
 
-    const bgSelect = document.getElementById("bgThemeSelect");
-    if (bgSelect && bgSelect.parentNode && !document.getElementById("animToggleBtn")) {
+    const navLeft = document.querySelector(".navbar .nav-left");
+    if (navLeft && !document.getElementById("animToggleBtn")) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.id = "animToggleBtn";
       btn.className = "color-mode-btn anim-toggle-btn";
-      bgSelect.insertAdjacentElement("beforebegin", btn);
+      navLeft.appendChild(btn);
       btn.addEventListener("click", () => {
         const nextOff = !document.body.classList.contains("no-anim");
         localStorage.setItem("rvl_no_anim", nextOff ? "1" : "0");
@@ -2129,7 +2100,6 @@
 
   function initNavigation() {
     initColorMode();
-    initBgToggle();
     initAnimMode();
     document.addEventListener("click", (e) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

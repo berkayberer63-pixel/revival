@@ -30,20 +30,10 @@
 </head>
 <body data-page="emblems">
   <script>try{if(localStorage.getItem("rvl_color_mode")==="dark")document.body.classList.add("theme-dark");if(localStorage.getItem("rvl_no_anim")==="1")document.body.classList.add("no-anim");}catch(_){}</script>
-  <canvas id="asciiBgCanvas" aria-hidden="true"></canvas>
   <!-- Top Navbar -->
   <header class="navbar">
     <div class="nav-container">
       <div class="nav-left">
-        <select id="bgThemeSelect" class="bg-theme-select" title="Arka Plan Teması Seç">
-          <option value="cloud-sea">🌅 Bulut Denizi</option>
-          <option value="volcano-night">🌋 Yanardağ Gecesi</option>
-          <option value="lantern-lake">🏮 Fener Gölü</option>
-          <option value="aurora-fjord">🌌 Aurora Fiyort</option>
-          <option value="kyoto-dusk">⛩️ Kyoto Akşamı</option>
-          <option value="frog" selected>🐸 Kurbağa</option>
-          <option value="black-hole">🕳️ Kara Delik</option>
-        </select>
         <a href="/" class="brand" data-nav="home">
           <img class="brand-logo-img" src="assets/logo-sm.jpg" alt="RVL" width="24" height="24" decoding="async" />
           <span class="brand-rvl">Revival</span> <span class="brand-tracker">Kartları</span>
@@ -87,42 +77,6 @@
           <div class="home-hero-logo-wrap">
             <img src="assets/logo-hero.jpg" alt="Revival Kartları Logo" class="home-hero-logo" width="112" height="112" decoding="async" />
           </div>
-        </div>
-      </section>
-
-      <section class="home-theme-banner">
-        <div class="home-theme-head">
-          <h2>🎨 Arka Plan Teması</h2>
-        </div>
-        <div class="home-theme-grid" id="homeThemePicker">
-          <button type="button" class="home-theme-btn active" data-bg-theme="cloud-sea">
-            <span class="ht-emoji">🌅</span>
-            <span class="ht-name">Bulut Denizi</span>
-          </button>
-          <button type="button" class="home-theme-btn" data-bg-theme="volcano-night">
-            <span class="ht-emoji">🌋</span>
-            <span class="ht-name">Yanardağ Gecesi</span>
-          </button>
-          <button type="button" class="home-theme-btn" data-bg-theme="lantern-lake">
-            <span class="ht-emoji">🏮</span>
-            <span class="ht-name">Fener Gölü</span>
-          </button>
-          <button type="button" class="home-theme-btn" data-bg-theme="aurora-fjord">
-            <span class="ht-emoji">🌌</span>
-            <span class="ht-name">Aurora Fiyort</span>
-          </button>
-          <button type="button" class="home-theme-btn" data-bg-theme="kyoto-dusk">
-            <span class="ht-emoji">⛩️</span>
-            <span class="ht-name">Kyoto Akşamı</span>
-          </button>
-          <button type="button" class="home-theme-btn" data-bg-theme="frog">
-            <span class="ht-emoji">🐸</span>
-            <span class="ht-name">Kurbağa</span>
-          </button>
-          <button type="button" class="home-theme-btn" data-bg-theme="black-hole">
-            <span class="ht-emoji">🕳️</span>
-            <span class="ht-name">Kara Delik</span>
-          </button>
         </div>
       </section>
     </div>
@@ -961,7 +915,6 @@
   <script defer src="emblems-data.js"></script>
   <script defer src="equipments-data.js"></script>
   <script defer src="packs-data.js"></script>
-  <script defer src="ascii-bg.js"></script>
   <script defer src="app.js"></script>
 </body>
 </html>

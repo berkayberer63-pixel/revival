@@ -32,7 +32,7 @@
 
 body {
   font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, "Segoe UI", Roboto, sans-serif;
-  background-color: var(--bg-body);
+  background: #ffffff url("assets/revival-bg.jpg") top center / cover no-repeat fixed;
   color: var(--text-main);
   padding-left: var(--sidebar-w);
   padding-bottom: 60px;
@@ -41,11 +41,6 @@ body {
 
 ::selection {
   background: rgba(156, 172, 84, 0.32);
-}
-
-/* ---------- ASCII arka plan: statik ---------- */
-#asciiBgCanvas {
-  opacity: 1;
 }
 
 /* ---------- Sol Sidebar ---------- */
@@ -176,24 +171,6 @@ body {
   border-color: var(--accent);
 }
 
-#bgThemeSelect {
-  display: none !important;
-}
-
-.bg-theme-select {
-  order: 3;
-  margin-top: 0;
-  width: 100%;
-  background: var(--bg-card) !important;
-  border: 1px solid var(--border-color) !important;
-  color: var(--text-main) !important;
-  border-radius: var(--radius-sm) !important;
-  padding: 9px 10px !important;
-  font-size: 0.82rem !important;
-  box-shadow: none !important;
-  animation: none !important;
-}
-
 .nav-right {
   display: flex;
 }
@@ -269,8 +246,7 @@ body:not(.theme-dark) .navbar .bg-theme-select option {
   color: #f4f8ee;
 }
 
-body:not(.theme-dark) .navbar .anim-toggle-btn.is-off,
-body:not(.theme-dark) .navbar .bg-toggle-btn.is-off {
+body:not(.theme-dark) .navbar .anim-toggle-btn.is-off {
   background: rgba(251, 191, 36, 0.2) !important;
   border-color: rgba(251, 191, 36, 0.6) !important;
   color: #fde68a !important;
@@ -961,6 +937,7 @@ input:focus {
    KARANLIK MOD (body.theme-dark — Açık temanın tam tersi)
    ========================================================================= */
 body.theme-dark {
+  background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url("assets/revival-bg.jpg") top center / cover no-repeat fixed;
   --bg-body: #09090b;
   --bg-card: #0a0a0b;
   --bg-card-alt: #060607;
@@ -1993,46 +1970,21 @@ body.theme-dark .emb-game-card .emb-staff-pill {
 /* =========================================================================
    ANİMASYONLARI KAPAT / PERFORMANS MODU (body.no-anim)
    ========================================================================= */
-.bg-toggle-btn {
-  order: 2;
-  margin-top: 0;
-}
-
 .anim-toggle-btn {
   order: 3;
   margin-top: 0;
 }
 
-.bg-toggle-btn.is-off,
 .anim-toggle-btn.is-off {
   border-color: rgba(217, 119, 6, 0.55) !important;
   color: #b45309 !important;
   background: rgba(245, 158, 11, 0.1) !important;
 }
 
-body.theme-dark .bg-toggle-btn.is-off,
 body.theme-dark .anim-toggle-btn.is-off {
   border-color: rgba(251, 191, 36, 0.5) !important;
   color: #fbbf24 !important;
   background: rgba(245, 158, 11, 0.14) !important;
-}
-
-body.no-bg #asciiBgCanvas {
-  display: none !important;
-}
-
-body.no-bg:not(.theme-dark) {
-  background: linear-gradient(155deg, #eef2ea 0%, #e4ebe0 55%, #edf1ea 100%) fixed;
-}
-
-body.no-bg:not(.theme-dark) .breadcrumb,
-body.no-bg:not(.theme-dark) .breadcrumb a {
-  color: var(--text-muted) !important;
-  text-shadow: none;
-}
-
-body.theme-dark.no-bg {
-  background: linear-gradient(155deg, #09090b 0%, #111115 55%, #0a0a0d 100%) fixed;
 }
 
 body.no-anim *,
