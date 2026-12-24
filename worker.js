@@ -458,7 +458,7 @@ export default {
         const out = jsonResponse(
           { id, ...parsed, sourceUrl: res.url },
           200,
-          { "Cache-Control": "public, max-age=3600" }
+          { "Cache-Control": "public, max-age=300, s-maxage=3600" }
         );
         ctx.waitUntil(cache.put(cacheKey, out.clone()));
         return out;

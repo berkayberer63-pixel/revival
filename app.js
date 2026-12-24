@@ -961,7 +961,7 @@
       return;
     }
     try {
-      const res = await fetch(`/api/card-stats?id=${encodeURIComponent(pid)}`);
+      const res = await fetch(`/api/card-stats?v=3&id=${encodeURIComponent(pid)}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       liveCardStatsCache.set(String(pid), { ts: Date.now(), data });
