@@ -14344,22 +14344,22 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "SPD":  5,
+                         "ATT":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
                      {
                          "DEF":  5,
-                         "MEN":  5
+                         "SPD":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
@@ -14382,22 +14382,22 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "SPD":  5,
+                         "ATT":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
                      {
                          "DEF":  5,
-                         "MEN":  5
+                         "SPD":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
@@ -14420,22 +14420,22 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "SPD":  5,
+                         "ATT":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
                      {
                          "DEF":  5,
-                         "MEN":  5
+                         "SPD":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
@@ -14458,22 +14458,22 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "SPD":  5,
+                         "ATT":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
                      {
                          "DEF":  5,
-                         "MEN":  5
+                         "SPD":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
@@ -14496,22 +14496,22 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "SPD":  5,
+                         "ATT":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
                      {
                          "DEF":  5,
-                         "MEN":  5
+                         "SPD":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
@@ -14534,22 +14534,22 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "SPD":  5,
+                         "ATT":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
                      {
                          "DEF":  5,
-                         "MEN":  5
+                         "SPD":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
@@ -14572,22 +14572,22 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "SPD":  5,
+                         "ATT":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
                      {
                          "DEF":  5,
-                         "MEN":  5
+                         "SPD":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
@@ -14610,22 +14610,22 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "SPD":  5,
+                         "ATT":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
                      {
                          "DEF":  5,
-                         "MEN":  5
+                         "SPD":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  5,
-                         "SPD":  5,
                          "TEC":  5,
                          "MEN":  5
                      },
@@ -14648,29 +14648,30 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "DEF":  5,
-                         "POW":  5,
-                         "SPD":  5
-                     },
-                     {
+                         "ATT":  5,
                          "DEF":  5,
                          "SPD":  5
                      },
                      {
+                         "DEF":  5,
+                         "POW":  5
+                     },
+                     {
+                         "ATT":  5,
                          "POW":  5,
-                         "SPD":  5,
+                         "SPD":  5
+                     },
+                     {
+                         "ATT":  5,
+                         "DEF":  5,
+                         "POW":  5,
                          "MEN":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  10,
-                         "POW":  5,
-                         "MEN":  5
-                     },
-                     {
-                         "DEF":  5,
                          "POW":  10,
-                         "SPD":  5,
-                         "MEN":  10
+                         "MEN":  5
                      }
                  ]
     },
@@ -14684,29 +14685,30 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "DEF":  5,
-                         "POW":  5,
-                         "SPD":  5
-                     },
-                     {
+                         "ATT":  5,
                          "DEF":  5,
                          "SPD":  5
                      },
                      {
+                         "DEF":  5,
+                         "POW":  5
+                     },
+                     {
+                         "ATT":  5,
                          "POW":  5,
-                         "SPD":  5,
+                         "SPD":  5
+                     },
+                     {
+                         "ATT":  5,
+                         "DEF":  5,
+                         "POW":  5,
                          "MEN":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  10,
-                         "POW":  5,
-                         "MEN":  5
-                     },
-                     {
-                         "DEF":  5,
                          "POW":  10,
-                         "SPD":  5,
-                         "MEN":  10
+                         "MEN":  5
                      }
                  ]
     },
@@ -14720,29 +14722,30 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "DEF":  5,
-                         "POW":  5,
-                         "SPD":  5
-                     },
-                     {
+                         "ATT":  5,
                          "DEF":  5,
                          "SPD":  5
                      },
                      {
+                         "DEF":  5,
+                         "POW":  5
+                     },
+                     {
+                         "ATT":  5,
                          "POW":  5,
-                         "SPD":  5,
+                         "SPD":  5
+                     },
+                     {
+                         "ATT":  5,
+                         "DEF":  5,
+                         "POW":  5,
                          "MEN":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  10,
-                         "POW":  5,
-                         "MEN":  5
-                     },
-                     {
-                         "DEF":  5,
                          "POW":  10,
-                         "SPD":  5,
-                         "MEN":  10
+                         "MEN":  5
                      }
                  ]
     },
@@ -14756,29 +14759,30 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "DEF":  5,
-                         "POW":  5,
-                         "SPD":  5
-                     },
-                     {
+                         "ATT":  5,
                          "DEF":  5,
                          "SPD":  5
                      },
                      {
+                         "DEF":  5,
+                         "POW":  5
+                     },
+                     {
+                         "ATT":  5,
                          "POW":  5,
-                         "SPD":  5,
+                         "SPD":  5
+                     },
+                     {
+                         "ATT":  5,
+                         "DEF":  5,
+                         "POW":  5,
                          "MEN":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  10,
-                         "POW":  5,
-                         "MEN":  5
-                     },
-                     {
-                         "DEF":  5,
                          "POW":  10,
-                         "SPD":  5,
-                         "MEN":  10
+                         "MEN":  5
                      }
                  ]
     },
@@ -14792,29 +14796,30 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "DEF":  5,
-                         "POW":  5,
-                         "SPD":  5
-                     },
-                     {
+                         "ATT":  5,
                          "DEF":  5,
                          "SPD":  5
                      },
                      {
+                         "DEF":  5,
+                         "POW":  5
+                     },
+                     {
+                         "ATT":  5,
                          "POW":  5,
-                         "SPD":  5,
+                         "SPD":  5
+                     },
+                     {
+                         "ATT":  5,
+                         "DEF":  5,
+                         "POW":  5,
                          "MEN":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  10,
-                         "POW":  5,
-                         "MEN":  5
-                     },
-                     {
-                         "DEF":  5,
                          "POW":  10,
-                         "SPD":  5,
-                         "MEN":  10
+                         "MEN":  5
                      }
                  ]
     },
@@ -14828,29 +14833,30 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "DEF":  5,
-                         "POW":  5,
-                         "SPD":  5
-                     },
-                     {
+                         "ATT":  5,
                          "DEF":  5,
                          "SPD":  5
                      },
                      {
+                         "DEF":  5,
+                         "POW":  5
+                     },
+                     {
+                         "ATT":  5,
                          "POW":  5,
-                         "SPD":  5,
+                         "SPD":  5
+                     },
+                     {
+                         "ATT":  5,
+                         "DEF":  5,
+                         "POW":  5,
                          "MEN":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  10,
-                         "POW":  5,
-                         "MEN":  5
-                     },
-                     {
-                         "DEF":  5,
                          "POW":  10,
-                         "SPD":  5,
-                         "MEN":  10
+                         "MEN":  5
                      }
                  ]
     },
@@ -14864,29 +14870,30 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "DEF":  5,
-                         "POW":  5,
-                         "SPD":  5
-                     },
-                     {
+                         "ATT":  5,
                          "DEF":  5,
                          "SPD":  5
                      },
                      {
+                         "DEF":  5,
+                         "POW":  5
+                     },
+                     {
+                         "ATT":  5,
                          "POW":  5,
-                         "SPD":  5,
+                         "SPD":  5
+                     },
+                     {
+                         "ATT":  5,
+                         "DEF":  5,
+                         "POW":  5,
                          "MEN":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  10,
-                         "POW":  5,
-                         "MEN":  5
-                     },
-                     {
-                         "DEF":  5,
                          "POW":  10,
-                         "SPD":  5,
-                         "MEN":  10
+                         "MEN":  5
                      }
                  ]
     },
@@ -14900,29 +14907,30 @@ window.EMBLEMS_DATA = [
                   },
         "effs":  [
                      {
-                         "DEF":  5,
-                         "POW":  5,
-                         "SPD":  5
-                     },
-                     {
+                         "ATT":  5,
                          "DEF":  5,
                          "SPD":  5
                      },
                      {
+                         "DEF":  5,
+                         "POW":  5
+                     },
+                     {
+                         "ATT":  5,
                          "POW":  5,
-                         "SPD":  5,
+                         "SPD":  5
+                     },
+                     {
+                         "ATT":  5,
+                         "DEF":  5,
+                         "POW":  5,
                          "MEN":  5
                      },
                      {
+                         "ATT":  5,
                          "DEF":  10,
-                         "POW":  5,
-                         "MEN":  5
-                     },
-                     {
-                         "DEF":  5,
                          "POW":  10,
-                         "SPD":  5,
-                         "MEN":  10
+                         "MEN":  5
                      }
                  ]
     },

@@ -5454,8 +5454,13 @@
         if (savedEmb) {
           const parsedEmb = JSON.parse(savedEmb);
           if (parsedEmb && parsedEmb.team && parsedEmb.bonus) {
+            const matchedEmb = EMBLEMS.find((e) => e.team === parsedEmb.team && e.year === parsedEmb.year);
+            if (matchedEmb && parsedEmb.stars) {
+              parsedEmb.bonus = sumEmblemEffects(matchedEmb, parsedEmb.stars);
+              try { localStorage.setItem("rvl_emblem", JSON.stringify(parsedEmb)); } catch (_) {}
+            }
             state.emblem = parsedEmb;
-            spiritActiveBadge.textContent = `${parsedEmb.team} ${parsedEmb.year} ${parsedEmb.stars}★`;
+            spiritActiveBadge.textContent = `${parsedEmb.team} ${parsedEmb.year === 0 ? "ALL" : parsedEmb.year} ${parsedEmb.stars}★`;
             spiritActiveBadge.classList.remove("hidden");
           }
         }
