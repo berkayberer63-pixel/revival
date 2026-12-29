@@ -26,7 +26,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
   <link rel="stylesheet" href="styles.min.css" />
-  <link rel="stylesheet" href="theme-light.min.css" />
+  <link rel="stylesheet" href="theme-light.min.css?v=20261229r" />
 </head>
 <body data-page="equipments">
   <script>try{if(localStorage.getItem("rvl_color_mode")==="dark")document.body.classList.add("theme-dark");if(localStorage.getItem("rvl_no_anim_v2")==="1")document.body.classList.add("no-anim");}catch(_){}</script>
@@ -625,128 +625,150 @@
         <p class="hero-subtitle">Soldan dizilişi ve amblemi seç, havuzdaki oyunculara tıklayarak veya sürükleyerek sahaya yerleştir; uygun mevkiler parlar, maliyeti ve takım ruhunu takip et.</p>
       </section>
 
-      <div class="squad-layout">
-        <!-- Sol Ayar Paneli -->
-        <aside class="squad-left">
-          <div class="squad-box">
-            <div class="squad-box-title">Amblem</div>
-            <button id="sqEmblemBtn" class="sq-emblem-pick">
-              <span id="sqEmblemText">+ Amblem Seç</span>
-            </button>
-            <p class="sq-emblem-hint" id="sqEmblemHint">Amblem seçilmedi, + ile amblem seç.</p>
-          </div>
-
-          <div class="squad-box">
-            <div class="sq-field">
-              <label>DİZİLİŞ</label>
-              <select id="sqFormation" class="filter-select">
-                <option value="4-4-2 A">4-4-2 A</option>
-                <option value="4-4-2 B">4-4-2 B</option>
-                <option value="4-4-2 C">4-4-2 C</option>
-                <option value="4-3-3 A">4-3-3 A</option>
-                <option value="4-3-3 B">4-3-3 B</option>
-                <option value="4-3-3 C">4-3-3 C</option>
-                <option value="4-5-1 A">4-5-1 A</option>
-                <option value="4-5-1 B">4-5-1 B</option>
-                <option value="4-5-1 C">4-5-1 C</option>
-                <option value="3-5-2 A">3-5-2 A</option>
-                <option value="3-5-2 B">3-5-2 B</option>
-                <option value="3-5-2 C">3-5-2 C</option>
-                <option value="3-4-3 A">3-4-3 A</option>
-                <option value="3-4-3 B">3-4-3 B</option>
-                <option value="3-4-3 C">3-4-3 C</option>
-                <option value="5-4-1 A">5-4-1 A</option>
-                <option value="5-4-1 B">5-4-1 B</option>
-                <option value="5-4-1 C">5-4-1 C</option>
-              </select>
-            </div>
-            <div class="sq-field">
-              <div class="sq-slider-head"><span>DİKEY</span><strong id="sqVertLabel">Temel</strong></div>
-              <input type="range" id="sqVertSlider" min="-2" max="2" value="0" />
-            </div>
-            <div class="sq-field">
-              <div class="sq-slider-head"><span>YATAY</span><strong id="sqHorizLabel">Temel</strong></div>
-              <input type="range" id="sqHorizSlider" min="-2" max="2" value="0" />
-            </div>
-          </div>
-
-          <div class="squad-box">
-            <div class="sq-stat-line">
-              <span>MALİYET</span>
-              <div class="sq-cost-wrap">
-                <strong id="sqTotalCost" class="sq-big-num">0</strong>
-                <span class="sq-cost-sep">/</span>
-                <input type="number" id="sqMaxCost" class="sq-max-cost-input" min="0" max="999" placeholder="∞" title="Maksimum Maliyet Limiti (0 = Limitsiz)" />
+      <div class="squad-layout sq-layout-arena">
+        <div class="sq-goley-arena">
+          <!-- Üst Kontrol Çubuğu -->
+          <div class="sq-goley-topbar">
+            <div class="sq-top-controls">
+              <div class="sq-top-field">
+                <label for="sqFormation">DİZİLİŞ</label>
+                <select id="sqFormation" class="filter-select">
+                  <option value="4-4-2 A">4-4-2 A</option>
+                  <option value="4-4-2 B">4-4-2 B</option>
+                  <option value="4-4-2 C">4-4-2 C</option>
+                  <option value="4-3-3 A">4-3-3 A</option>
+                  <option value="4-3-3 B">4-3-3 B</option>
+                  <option value="4-3-3 C">4-3-3 C</option>
+                  <option value="4-5-1 A">4-5-1 A</option>
+                  <option value="4-5-1 B">4-5-1 B</option>
+                  <option value="4-5-1 C">4-5-1 C</option>
+                  <option value="3-5-2 A">3-5-2 A</option>
+                  <option value="3-5-2 B">3-5-2 B</option>
+                  <option value="3-5-2 C">3-5-2 C</option>
+                  <option value="3-4-3 A">3-4-3 A</option>
+                  <option value="3-4-3 B">3-4-3 B</option>
+                  <option value="3-4-3 C">3-4-3 C</option>
+                  <option value="5-4-1 A">5-4-1 A</option>
+                  <option value="5-4-1 B">5-4-1 B</option>
+                  <option value="5-4-1 C">5-4-1 C</option>
+                </select>
               </div>
             </div>
-            <div class="sq-stat-line"><span>ORT. PWR</span><strong id="sqAvgPwr" class="sq-big-num sq-amber">0</strong></div>
-            <div class="sq-stat-line"><span>TOPLAM PWR</span><strong id="sqTotalPwr" class="sq-big-num">0</strong></div>
-            <div class="sq-stat-line"><span>KADRO</span><strong id="sqFilledCount">0 / 11</strong></div>
-            <div id="sqAvgStats" class="sq-avg-stats"></div>
-            <div id="sqWeatherSummary" class="sq-weather-summary"></div>
-            <div class="sq-actions">
-              <button id="sqAutoFillBtn" class="btn-spirit" title="Seçili diziliş ve ambleme göre en iyi 11'i kur">⚡ En İyi 11</button>
-              <button id="sqAutoBestRareBtn" class="btn-spirit" title="Yalnızca Ender kartlardan en iyi 11'i kur">💎 En İyi Ender</button>
-              <button id="sqClearBtn" class="btn-reset">Temizle</button>
-            </div>
-            <div class="sq-actions" style="margin-top:6px;">
-              <button id="sqShareBtn" class="btn-compare-go">Paylaş / Link</button>
-              <button id="sqImportBtn" class="btn-outline" title="Paylaşılan kadro kodunu veya JSON'ı yükle">Kod Yükle</button>
+            <div class="sq-top-actions">
+              <button type="button" id="sqAutoFillBtn" class="btn-spirit" title="Seçili diziliş ve ambleme göre en iyi 11'i kur">⚡ En İyi 11</button>
+              <button type="button" id="sqAutoBestRareBtn" class="btn-spirit" title="Yalnızca Ender kartlardan en iyi 11'i kur">💎 En İyi Ender</button>
+              <button type="button" id="sqAutoBestEliteBtn" class="btn-spirit" title="Yalnızca Uzman kartlardan en iyi 11'i kur">⭐ En İyi Uzman</button>
+              <button type="button" id="sqAutoBestEliteRareBtn" class="btn-spirit" title="Yalnızca Uzman ve Ender kartlardan en iyi 11'i kur">🔥 En İyi Uzman+Ender</button>
+              <button type="button" id="sqFlipAllBtn" class="btn-outline" title="Kadrodaki tüm kartların arkasını çevir">🔄 Döndür</button>
+              <button type="button" id="sqClearBtn" class="btn-reset">Temizle</button>
+              <button type="button" id="sqShareBtn" class="btn-compare-go">Paylaş / Link</button>
+              <button type="button" id="sqImportBtn" class="btn-outline" title="Paylaşılan kadro kodunu veya JSON'ı yükle">Kod Yükle</button>
             </div>
           </div>
 
-          <!-- Seçili Slot Ekipmanı -->
-          <div id="sqSlotEquipBox" class="squad-box hidden">
-            <div class="squad-box-head">
-              <span class="squad-box-title" id="sqSlotEquipTitle">Slot Ekipmanı</span>
-              <button id="sqRemoveSlotBtn" class="btn-slot-remove" title="Oyuncuyu Slottan Çıkar">Çıkar</button>
-            </div>
-            <div class="sq-equip-selects">
-              <div class="sq-field">
-                <label>KRAMPON</label>
-                <select id="sqEquipCle" class="filter-select"></select>
+          <!-- Orta Arena: Sol Takım Ruhu/Amblem + Ortada 3D Saha & Yedekler -->
+          <div class="sq-goley-main">
+            <aside class="sq-goley-left">
+              <div class="sq-goley-card sq-spirit-panel">
+                <div class="sq-goley-card-head">Takım Ruhu</div>
+                <div class="sq-spirit-lvl"><strong id="sqSpiritLevel">0</strong> <span>Seviye</span></div>
+                <div class="sq-spirit-stars" id="sqSpiritStars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+                <div class="sq-spirit-counts">
+                  <div><span>Mevcut</span><strong id="sqSpiritCurrent">0</strong></div>
+                  <div><span>Sonraki</span><strong id="sqSpiritNext">-</strong></div>
+                </div>
+                <div class="sq-em-divider"></div>
+                <div class="sq-em-label"><span>EM</span> Amblem</div>
+                <button id="sqEmblemBtn" class="sq-em-card" type="button" title="Amblem Seç / Değiştir">
+                  <span class="sq-em-tag">EM</span>
+                  <div class="sq-em-crest" id="sqEmblemText">+ Amblem</div>
+                  <div class="sq-em-name" id="sqEmblemHint">Amblem Seç</div>
+                </button>
               </div>
-              <div class="sq-field">
-                <label>BACAK</label>
-                <select id="sqEquipLeg" class="filter-select"></select>
+
+              <div class="sq-goley-card sq-cost-panel">
+                <div class="sq-goley-card-head">Maliyet</div>
+                <div class="sq-cost-ratio">
+                  <strong id="sqTotalCost" class="sq-cost-cur">0</strong>
+                  <span class="sq-cost-sep">/</span>
+                  <input type="number" id="sqMaxCost" class="sq-max-cost-input" min="0" max="999" placeholder="∞" title="Maksimum Maliyet Limiti (0 = Limitsiz)" />
+                </div>
+                <div class="sq-cost-meta">
+                  <div><span>ORT. PWR</span><strong id="sqAvgPwr" class="sq-amber">0</strong></div>
+                  <div><span>TOP. PWR</span><strong id="sqTotalPwr">0</strong></div>
+                  <div><span>KADRO</span><strong id="sqFilledCount">0 / 11</strong></div>
+                </div>
               </div>
-              <div class="sq-field">
-                <label>KOL</label>
-                <select id="sqEquipArm" class="filter-select"></select>
+
+              <div id="sqSlotEquipBox" class="sq-goley-card sq-equip-panel hidden">
+                <div class="sq-goley-card-head sq-equip-head">
+                  <span id="sqSlotEquipTitle">Slot Ekipmanı</span>
+                  <button id="sqRemoveSlotBtn" class="btn-slot-remove" title="Oyuncuyu Slottan Çıkar">Çıkar</button>
+                </div>
+                <div class="sq-equip-selects">
+                  <div class="sq-field">
+                    <label>KRAMPON</label>
+                    <select id="sqEquipCle" class="filter-select"></select>
+                  </div>
+                  <div class="sq-field">
+                    <label>BACAK</label>
+                    <select id="sqEquipLeg" class="filter-select"></select>
+                  </div>
+                  <div class="sq-field">
+                    <label>KOL</label>
+                    <select id="sqEquipArm" class="filter-select"></select>
+                  </div>
+                </div>
+                <div id="sqEquipSetBadge" class="sq-equip-set-badge hidden"></div>
               </div>
-            </div>
-            <div id="sqEquipSetBadge" class="sq-equip-set-badge hidden"></div>
+            </aside>
+
+            <section class="sq-goley-stage">
+              <div class="sq-pitch-stage">
+                <div class="squad-pitch" id="sqPitch">
+                  <div class="sq-pitch-3d">
+                    <div class="sq-pitch-turf"></div>
+                    <div class="sq-pitch-watermark" id="sqPitchWatermark"></div>
+                    <div class="pitch-markings">
+                      <div class="pitch-half-line"></div>
+                      <div class="pitch-center-circle"></div>
+                      <div class="pitch-box-top"></div>
+                      <div class="pitch-six-top"></div>
+                      <div class="pitch-box-bottom"></div>
+                      <div class="pitch-six-bottom"></div>
+                    </div>
+                  </div>
+                  <div id="sqSlotsLayer" class="sq-slots-layer"></div>
+                  <button type="button" id="sqStatsToggleBtn" class="sq-stats-btn">İstatistik</button>
+                  <div id="sqStatsPopover" class="sq-stats-popover hidden">
+                    <div id="sqAvgStats" class="sq-avg-stats"></div>
+                    <div id="sqWeatherSummary" class="sq-weather-summary"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sq-bench-bar">
+                <div class="sq-bench-meta">
+                  <strong>Yedek</strong>
+                  <span id="sqBenchCount">0/12</span>
+                </div>
+                <div id="sqBenchLayer" class="sq-bench-layer"></div>
+              </div>
+            </section>
           </div>
 
-          <!-- Kayıtlı Kadrolar -->
-          <div class="squad-box">
-            <div class="squad-box-title" style="margin-bottom:8px;">Kayıtlı Kadrolar</div>
-            <div class="sq-save-row">
-              <input type="text" id="sqSaveName" class="sq-search-input" placeholder="Kadro adı..." autocomplete="off" />
-              <button id="sqSaveBtn" class="btn-compare-go">Kaydet</button>
-            </div>
-            <div class="sq-load-row">
-              <select id="sqSavedSelect" class="filter-select">
-                <option value="">Kayıtlı kadro yok</option>
-              </select>
-              <button id="sqLoadBtn" class="btn-outline" title="Seçili kadroyu yükle">Yükle</button>
-              <button id="sqDelSavedBtn" class="btn-reset" title="Seçili kaydı sil">Sil</button>
-            </div>
+          <!-- Kayıtlı Kadrolar Alt Çubuğu -->
+          <div class="sq-saved-bar">
+            <span class="sq-saved-title">Kayıtlı Kadrolar</span>
+            <input type="text" id="sqSaveName" class="sq-search-input" placeholder="Kadro adı..." autocomplete="off" />
+            <button id="sqSaveBtn" class="btn-compare-go">Kaydet</button>
+            <select id="sqSavedSelect" class="filter-select">
+              <option value="">Kayıtlı kadro yok</option>
+            </select>
+            <button id="sqLoadBtn" class="btn-outline" title="Seçili kadroyu yükle">Yükle</button>
+            <button id="sqDelSavedBtn" class="btn-reset" title="Seçili kaydı sil">Sil</button>
           </div>
-        </aside>
-
-        <!-- Orta Saha -->
-        <section class="squad-pitch-wrap">
-          <div class="squad-pitch" id="sqPitch">
-            <div class="pitch-markings">
-              <div class="pitch-half-line"></div>
-              <div class="pitch-center-circle"></div>
-              <div class="pitch-box-top"></div>
-              <div class="pitch-box-bottom"></div>
-            </div>
-            <div id="sqSlotsLayer" class="sq-slots-layer"></div>
-          </div>
-        </section>
+        </div>
 
         <!-- Sağ Oyuncu Havuzu -->
         <aside class="squad-pool">
@@ -1026,6 +1048,6 @@
   <script defer src="emblems-data.js"></script>
   <script defer src="equipments-data.js"></script>
   <script defer src="packs-data.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=20261229r"></script>
 </body>
 </html>

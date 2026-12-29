@@ -3839,12 +3839,13 @@
 
   const sqState = {
     formation: "4-4-2 A",
-    vert: 0,
-    horiz: 0,
+    flipped: false,
     slots: new Array(11).fill(null),
+    bench: new Array(12).fill(null),
     slotEquip: Array.from({ length: 11 }, () => ({ cle: "", leg: "", arm: "" })),
     maxCost: 0,
     selectedSlot: null,
+    selectedBench: null,
     search: "",
     emblemOnly: false,
     roles: new Set(),
@@ -3868,11 +3869,10 @@
   function serializeSquad() {
     return {
       formation: sqState.formation,
-      vert: sqState.vert,
-      horiz: sqState.horiz,
       maxCost: sqState.maxCost || 0,
       level: sqState.level || 0,
       slotIds: sqState.slots.map((p) => (p ? p.id : null)),
+      benchIds: sqState.bench.map((p) => (p ? p.id : null)),
       slotEquip: sqState.slotEquip.map((eq) => ({ cle: eq?.cle || "", leg: eq?.leg || "", arm: eq?.arm || "" }))
     };
   }
@@ -3880,8 +3880,6 @@
   function applySerializedSquad(data) {
     if (!data || !allPlayers.length) return false;
     if (data.formation && FORMATIONS[data.formation]) sqState.formation = data.formation;
-    if (typeof data.vert === "number") sqState.vert = data.vert;
-    if (typeof data.horiz === "number") sqState.horiz = data.horiz;
     if (typeof data.maxCost === "number") sqState.maxCost = data.maxCost;
     if (typeof data.level === "number") sqState.level = data.level;
 
@@ -3892,6 +3890,14 @@
         return id !== null && id !== undefined ? (pMap.get(String(id)) || null) : null;
       });
     }
+    if (Array.isArray(data.benchIds)) {
+      sqState.bench = Array.from({ length: 12 }, (_, i) => {
+        const id = data.benchIds[i];
+        return id !== null && id !== undefined ? (pMap.get(String(id)) || null) : null;
+      });
+    } else {
+      sqState.bench = new Array(12).fill(null);
+    }
     if (Array.isArray(data.slotEquip)) {
       sqState.slotEquip = Array.from({ length: 11 }, (_, i) => {
         const eq = data.slotEquip[i] || {};
@@ -3899,13 +3905,10 @@
       });
     }
     sqState.selectedSlot = null;
+    sqState.selectedBench = null;
 
     const formSel = document.getElementById("sqFormation");
     if (formSel) formSel.value = sqState.formation;
-    const vertEl = document.getElementById("sqVertSlider");
-    if (vertEl) vertEl.value = String(sqState.vert);
-    const horizEl = document.getElementById("sqHorizSlider");
-    if (horizEl) horizEl.value = String(sqState.horiz);
     const maxCostEl = document.getElementById("sqMaxCost");
     if (maxCostEl) maxCostEl.value = sqState.maxCost > 0 ? String(sqState.maxCost) : "";
     const lvlEl = document.getElementById("sqLevelSlider");
@@ -4002,45 +4005,124 @@
     }
   }
 
+  const SLOT_COMPAT_ROLES = {
+    "FRV": ["FRV", "GF"],
+    "GF": ["GF", "FRV"],
+    "K FT": ["K FT", "KNT"],
+    "BEK": ["BEK", "K DF"],
+    "K DF": ["K DF", "BEK"]
+  };
+
+  function getAllowedRolesForSlot(role) {
+    return SLOT_COMPAT_ROLES[role] || [role];
+  }
+
   function autoFillSquad(gradeFilter = null) {
+    if (!allPlayers.length) return;
     const layout = FORMATIONS[sqState.formation] || [];
-    const maxBudget = sqState.maxCost > 0 ? sqState.maxCost : Infinity;
-    let pool = sqState.emblemOnly && state.emblem
-      ? allPlayers.filter((p) => p.team === state.emblem.team || p.grade === "Mythic")
-      : allPlayers;
+    const maxBudget = sqState.maxCost >= 11 ? sqState.maxCost : Infinity;
+    const GRADE_RANK = { Gold: 7, Master: 6, Mythic: 6, Elite: 5, Rare: 4, Special: 3, Normal: 1 };
+    const useEmblemTeam = Boolean(state.emblem && state.emblem.team);
+
+    let gradePool;
     if (gradeFilter) {
-      pool = pool.filter((p) => p.grade === gradeFilter);
+      gradePool = Array.isArray(gradeFilter)
+        ? allPlayers.filter((p) => gradeFilter.includes(p.grade))
+        : allPlayers.filter((p) => p.grade === gradeFilter);
+    } else {
+      const topPool = allPlayers.filter((p) => (GRADE_RANK[p.grade] || 0) >= 4);
+      gradePool = topPool.length >= 11 ? topPool : allPlayers;
     }
 
-    // Score each player at current sqState.level (+ emblem)
-    const scored = pool.map((p) => ({
-      p,
-      pwr: getEffectiveStatsAtLevel(p, sqState.level).pwr,
-      cost: p.cost || 0
-    })).sort((a, b) => b.pwr - a.pwr || a.cost - b.cost);
+    const scoreList = (arr) => arr.map((p) => {
+      const eff = getEffectiveStatsAtLevel(p, sqState.level);
+      return {
+        p,
+        pwr: eff.pwr,
+        ofa: eff.ofa || 0,
+        def: eff.def || 0,
+        total: eff.total || 0,
+        rank: GRADE_RANK[p.grade] || 0,
+        cost: p.cost || 0
+      };
+    }).sort((a, b) => b.pwr - a.pwr || b.rank - a.rank || b.total - a.total || a.cost - b.cost);
+
+    let primaryPool = gradePool;
+    let teamFallbackPool = [];
+    let fallbackPool = [];
+
+    if (useEmblemTeam) {
+      const teamCode = state.emblem.team;
+      primaryPool = gradePool.filter((p) => p.team === teamCode);
+      if (!gradeFilter) {
+        teamFallbackPool = allPlayers.filter((p) => p.team === teamCode && (GRADE_RANK[p.grade] || 0) < 4);
+      }
+      fallbackPool = gradePool;
+    } else if (!gradeFilter && gradePool !== allPlayers) {
+      fallbackPool = allPlayers;
+    }
+
+    const primaryScored = scoreList(primaryPool);
+    const teamFallbackScored = scoreList(teamFallbackPool);
+    const fallbackScored = scoreList(fallbackPool);
+    const activeCosts = (primaryScored.length ? primaryScored : fallbackScored).map((x) => x.cost);
+    const minCostInPool = activeCosts.length ? Math.min(...activeCosts) : 1;
 
     const usedNames = new Set();
     const chosen = new Array(11).fill(null);
     let spent = 0;
 
-    // Reserve minimum cost for remaining slots if budget is finite
+    const isRoleStatSort = Array.isArray(gradeFilter);
+    const getSlotMetric = (role) => {
+      if (["FRV", "KNT", "K FT", "GF"].includes(role)) return "ofa";
+      if (["DF", "BEK", "K DF", "LİB"].includes(role)) return "def";
+      return "pwr";
+    };
+    const pickBest = (candidates, role) => {
+      if (!candidates.length) return null;
+      if (!isRoleStatSort) return candidates[0];
+      const m = getSlotMetric(role);
+      candidates.sort((a, b) => b[m] - a[m] || b.pwr - a.pwr || b.rank - a.rank || b.total - a.total || a.cost - b.cost);
+      return candidates[0];
+    };
+
+    const pickExact = (scored, role, budget) => {
+      const allowed = getAllowedRolesForSlot(role);
+      const matches = scored.filter((x) => !usedNames.has(x.p.name) && allowed.includes(x.p.role) && x.cost <= budget);
+      return pickBest(matches, role);
+    };
+
+    const pickCat = (scored, role, budget) => {
+      const cat = getPosCategory(role);
+      const matches = scored.filter((x) => !usedNames.has(x.p.name) && getPosCategory(x.p.role) === cat && x.cost <= budget);
+      return pickBest(matches, role);
+    };
+
     layout.forEach((slot, idx) => {
       const remainingSlots = layout.length - 1 - idx;
-      const budgetForSlot = maxBudget === Infinity ? Infinity : maxBudget - spent - remainingSlots * 1;
-      let pick = scored.find((x) =>
-        !usedNames.has(x.p.name) &&
-        x.p.role === slot.role &&
-        x.cost <= budgetForSlot
-      );
-      if (!pick) {
-        pick = scored.find((x) =>
-          !usedNames.has(x.p.name) &&
-          getPosCategory(x.p.role) === getPosCategory(slot.role) &&
-          x.cost <= budgetForSlot
-        );
+      const budgetForSlot = maxBudget === Infinity ? Infinity : maxBudget - spent - remainingSlots * minCostInPool;
+      let pick = pickExact(primaryScored, slot.role, budgetForSlot)
+        || pickCat(primaryScored, slot.role, budgetForSlot);
+      if (!pick && teamFallbackScored.length) {
+        pick = pickExact(teamFallbackScored, slot.role, budgetForSlot)
+          || pickCat(teamFallbackScored, slot.role, budgetForSlot);
+      }
+      if (!pick && fallbackScored.length) {
+        pick = pickExact(fallbackScored, slot.role, budgetForSlot)
+          || pickCat(fallbackScored, slot.role, budgetForSlot);
       }
       if (!pick) {
-        pick = scored.find((x) => !usedNames.has(x.p.name) && x.cost <= budgetForSlot);
+        const cat = getPosCategory(slot.role);
+        const pickCheapestFrom = (scored, matchCat) =>
+          scored
+            .filter((x) => !usedNames.has(x.p.name) && (!matchCat || getPosCategory(x.p.role) === cat))
+            .sort((a, b) => a.cost - b.cost || b.pwr - a.pwr || b.rank - a.rank)[0] || null;
+        pick = pickCheapestFrom(primaryScored, true)
+          || pickCheapestFrom(teamFallbackScored, true)
+          || pickCheapestFrom(fallbackScored, true)
+          || pickCheapestFrom(primaryScored, false)
+          || pickCheapestFrom(teamFallbackScored, false)
+          || pickCheapestFrom(fallbackScored, false);
       }
       if (pick) {
         chosen[idx] = pick.p;
@@ -4051,25 +4133,94 @@
 
     sqState.slots = chosen;
     sqState.selectedSlot = null;
+    sqState.selectedBench = null;
     renderSquadPitch();
   }
 
+  function getEmblemCardWebpUrls(team, year, stars) {
+    const embIcon = (window.EMBLEM_ICONS || {})[team] || "";
+    const m = String(embIcon).match(/^(\d+)\./);
+    if (!m) return [];
+    const code = m[1];
+    const g = Math.max(0, Math.min(4, (Number(stars) || 5) - 1));
+    const mid = (code === "351" || code === "352") ? "10" : "00";
+    const yr = Number(year) || 0;
+    const yrCode = yr > 0 ? String(yr).slice(-2) : "00";
+    const ids = [
+      `2${yrCode}${code}${mid}${g}`,
+      `227${code}${mid}${g}`,
+      `216${code}${mid}${g}`
+    ];
+    return [...new Set(ids)].map((id) => `https://assets.playrevival.co/tracker/v1/emblem-card/${id}.webp`);
+  }
+
   function syncSquadEmblemUI() {
+    const btnEl = document.getElementById("sqEmblemBtn");
     const txtEl = document.getElementById("sqEmblemText");
     const hintEl = document.getElementById("sqEmblemHint");
     const embOnlyBtn = document.getElementById("sqEmblemOnlyBtn");
+    const lvlEl = document.getElementById("sqSpiritLevel");
+    const starsEl = document.getElementById("sqSpiritStars");
+    const wmEl = document.getElementById("sqPitchWatermark");
     if (!txtEl) return;
     if (state.emblem) {
       const embIcon = (window.EMBLEM_ICONS || {})[state.emblem.team];
-      const yrTxt = state.emblem.year === 0 ? "ALL" : state.emblem.year;
+      const yrTxt = state.emblem.year === 0 ? "ALL" : String(state.emblem.year).slice(-2);
       const tName = teamLabel(state.emblem.team);
+      if (btnEl) {
+        btnEl.classList.add("has-emblem");
+        btnEl.classList.remove("has-em-webp");
+        const oldImg = btnEl.querySelector(".sq-em-webp");
+        if (oldImg) oldImg.remove();
+        const urls = getEmblemCardWebpUrls(state.emblem.team, state.emblem.year, state.emblem.stars);
+        if (urls.length) {
+          const img = document.createElement("img");
+          img.className = "sq-em-webp";
+          img.alt = `${yrTxt} ${tName}`;
+          img.referrerPolicy = "no-referrer";
+          img.decoding = "async";
+          let tryIdx = 0;
+          img.addEventListener("load", () => {
+            btnEl.classList.add("has-em-webp");
+          });
+          img.addEventListener("error", () => {
+            tryIdx++;
+            if (tryIdx < urls.length) {
+              img.src = urls[tryIdx];
+            } else {
+              img.remove();
+              btnEl.classList.remove("has-em-webp");
+            }
+          });
+          img.src = urls[0];
+          btnEl.appendChild(img);
+        }
+      }
       txtEl.innerHTML = embIcon
         ? `<img src="assets/emblems/${embIcon}" alt="${tName}" class="sq-emblem-logo" />`
-        : tName;
-      hintEl.innerHTML = `<strong>${tName}</strong> · ${yrTxt} · ${state.emblem.stars}★`;
+        : `<span>${state.emblem.team}</span>`;
+      hintEl.textContent = `${yrTxt} ${tName}`;
+      if (lvlEl) lvlEl.textContent = String(state.emblem.stars || 0);
+      if (starsEl) {
+        const st = state.emblem.stars || 0;
+        starsEl.innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="${i < st ? "on" : ""}">★</span>`).join("");
+      }
+      if (wmEl) {
+        wmEl.innerHTML = embIcon ? `<img src="assets/emblems/${embIcon}" alt="" />` : "";
+      }
     } else {
-      txtEl.textContent = "+ Amblem Seç";
-      hintEl.textContent = "Amblem seçilmedi, + ile amblem seç.";
+      if (btnEl) {
+        btnEl.classList.remove("has-emblem", "has-em-webp");
+        const oldImg = btnEl.querySelector(".sq-em-webp");
+        if (oldImg) oldImg.remove();
+      }
+      txtEl.textContent = "+";
+      hintEl.textContent = "Amblem Seç";
+      if (lvlEl) lvlEl.textContent = "0";
+      if (starsEl) {
+        starsEl.innerHTML = Array.from({ length: 5 }, () => `<span>★</span>`).join("");
+      }
+      if (wmEl) wmEl.innerHTML = "";
       if (sqState.emblemOnly) {
         sqState.emblemOnly = false;
         document.getElementById("sqAllTeamsBtn").classList.add("active");
@@ -4087,8 +4238,34 @@
   }
 
   function initSquadView() {
-    document.getElementById("sqEmblemBtn").addEventListener("click", () => {
-      teamSpiritBtn.click();
+    const sqEmblemBtnEl = document.getElementById("sqEmblemBtn");
+    sqEmblemBtnEl.title = "Tek tık: Amblem Seç / Değiştir • Çift tık: Amblem Kartını Gör";
+    let sqEmbClickTimer = null;
+    sqEmblemBtnEl.addEventListener("click", (e) => {
+      if (e.detail >= 2) {
+        if (sqEmbClickTimer) {
+          clearTimeout(sqEmbClickTimer);
+          sqEmbClickTimer = null;
+        }
+        return;
+      }
+      if (sqEmbClickTimer) clearTimeout(sqEmbClickTimer);
+      sqEmbClickTimer = setTimeout(() => {
+        sqEmbClickTimer = null;
+        teamSpiritBtn.click();
+      }, 260);
+    });
+    sqEmblemBtnEl.addEventListener("dblclick", (e) => {
+      e.stopPropagation();
+      if (sqEmbClickTimer) {
+        clearTimeout(sqEmbClickTimer);
+        sqEmbClickTimer = null;
+      }
+      if (state.emblem) {
+        openEmblemCardModal(state.emblem);
+      } else {
+        teamSpiritBtn.click();
+      }
     });
 
     const formSel = document.getElementById("sqFormation");
@@ -4097,28 +4274,252 @@
       renderSquadPitch();
     });
 
-    const vertSlider = document.getElementById("sqVertSlider");
-    const horizSlider = document.getElementById("sqHorizSlider");
-    const vertLabels = { "-2": "Çok Geri", "-1": "Geri", "0": "Temel", "1": "İleri", "2": "Çok İleri" };
-    const horizLabels = { "-2": "Çok Dar", "-1": "Dar", "0": "Temel", "1": "Geniş", "2": "Çok Geniş" };
+    const slotsLayerEl = document.getElementById("sqSlotsLayer");
+    if (slotsLayerEl) {
+      let slotClickTimer = null;
+      slotsLayerEl.addEventListener("dragstart", (e) => {
+        const el = e.target.closest(".sq-slot[data-slot-idx]");
+        if (!el) return;
+        const idx = Number(el.dataset.slotIdx);
+        if (sqState.slots[idx]) e.dataTransfer.setData("text/plain", `slot:${idx}`);
+      });
+      slotsLayerEl.addEventListener("contextmenu", (e) => {
+        const el = e.target.closest(".sq-slot[data-slot-idx]");
+        if (!el) return;
+        const idx = Number(el.dataset.slotIdx);
+        if (!sqState.slots[idx]) return;
+        e.preventDefault();
+        sqState.slots[idx] = null;
+        sqState.slotEquip[idx] = { cle: "", leg: "", arm: "" };
+        if (sqState.selectedSlot === idx) sqState.selectedSlot = null;
+        renderSquadPitch();
+      });
+      slotsLayerEl.addEventListener("click", (e) => {
+        const remBtn = e.target.closest(".sq-slot-remove");
+        if (remBtn) {
+          e.stopPropagation();
+          if (slotClickTimer) { clearTimeout(slotClickTimer); slotClickTimer = null; }
+          const idx = Number(remBtn.dataset.removeSlot);
+          if (!Number.isNaN(idx)) {
+            sqState.slots[idx] = null;
+            sqState.slotEquip[idx] = { cle: "", leg: "", arm: "" };
+            if (sqState.selectedSlot === idx) sqState.selectedSlot = null;
+            renderSquadPitch();
+          }
+          return;
+        }
+        const el = e.target.closest(".sq-slot[data-slot-idx]");
+        if (!el) return;
+        const idx = Number(el.dataset.slotIdx);
+        if (slotClickTimer) clearTimeout(slotClickTimer);
+        slotClickTimer = setTimeout(() => {
+          slotClickTimer = null;
+          if (sqState.selectedBench !== null && sqState.selectedBench !== undefined) {
+            const bIdx = sqState.selectedBench;
+            const temp = sqState.slots[idx];
+            sqState.slots[idx] = sqState.bench[bIdx];
+            sqState.bench[bIdx] = temp;
+            sqState.selectedBench = null;
+            sqState.selectedSlot = null;
+          } else if (sqState.selectedSlot === idx) {
+            sqState.selectedSlot = null;
+          } else if (
+            sqState.selectedSlot !== null &&
+            sqState.selectedSlot !== undefined &&
+            sqState.selectedSlot !== idx &&
+            sqState.slots[sqState.selectedSlot]
+          ) {
+            const temp = sqState.slots[idx];
+            sqState.slots[idx] = sqState.slots[sqState.selectedSlot];
+            sqState.slots[sqState.selectedSlot] = temp;
+            const tempEq = sqState.slotEquip[idx];
+            sqState.slotEquip[idx] = sqState.slotEquip[sqState.selectedSlot];
+            sqState.slotEquip[sqState.selectedSlot] = tempEq;
+            sqState.selectedSlot = null;
+          } else {
+            sqState.selectedSlot = idx;
+          }
+          const clickedEmpty = !sqState.slots[idx] && sqState.selectedSlot === idx;
+          renderSquadPitch();
+          if (clickedEmpty) {
+            const layout = FORMATIONS[sqState.formation] || FORMATIONS["4-4-2 A"];
+            focusPoolForSlotRole(layout[idx]?.role || "");
+          }
+        }, 210);
+      });
+      slotsLayerEl.addEventListener("dblclick", (e) => {
+        const el = e.target.closest(".sq-slot[data-slot-idx]");
+        if (!el) return;
+        e.stopPropagation();
+        if (slotClickTimer) { clearTimeout(slotClickTimer); slotClickTimer = null; }
+        const idx = Number(el.dataset.slotIdx);
+        if (sqState.slots[idx]) openSquadCardModal(sqState.slots[idx], sqState.slotEquip[idx]);
+      });
+      slotsLayerEl.addEventListener("dragover", (e) => {
+        if (e.target.closest(".sq-slot[data-slot-idx]")) e.preventDefault();
+      });
+      slotsLayerEl.addEventListener("drop", (e) => {
+        const el = e.target.closest(".sq-slot[data-slot-idx]");
+        if (!el) return;
+        e.preventDefault();
+        const idx = Number(el.dataset.slotIdx);
+        const payload = e.dataTransfer.getData("text/plain");
+        if (payload && payload.startsWith("slot:")) {
+          const srcIdx = Number(payload.slice(5));
+          if (!Number.isNaN(srcIdx) && srcIdx !== idx && sqState.slots[srcIdx]) {
+            const temp = sqState.slots[idx];
+            sqState.slots[idx] = sqState.slots[srcIdx];
+            sqState.slots[srcIdx] = temp;
+            sqState.selectedSlot = null;
+            renderSquadPitch();
+          }
+          return;
+        }
+        if (payload && payload.startsWith("bench:")) {
+          const bIdx = Number(payload.slice(6));
+          if (!Number.isNaN(bIdx) && sqState.bench[bIdx]) {
+            const temp = sqState.slots[idx];
+            sqState.slots[idx] = sqState.bench[bIdx];
+            sqState.bench[bIdx] = temp;
+            sqState.selectedSlot = null;
+            sqState.selectedBench = null;
+            renderSquadPitch();
+          }
+          return;
+        }
+        const found = allPlayers.find((x) => String(x.id) === String(payload));
+        if (found) {
+          sqState.slots[idx] = found;
+          sqState.selectedSlot = null;
+          sqState.selectedBench = null;
+          renderSquadPitch();
+        }
+      });
+    }
 
-    vertSlider.addEventListener("input", () => {
-      sqState.vert = Number(vertSlider.value);
-      document.getElementById("sqVertLabel").textContent = vertLabels[vertSlider.value] || "Temel";
-      renderSquadPitch();
-    });
-
-    horizSlider.addEventListener("input", () => {
-      sqState.horiz = Number(horizSlider.value);
-      document.getElementById("sqHorizLabel").textContent = horizLabels[horizSlider.value] || "Temel";
-      renderSquadPitch();
-    });
+    const benchLayerEl = document.getElementById("sqBenchLayer");
+    if (benchLayerEl) {
+      let benchClickTimer = null;
+      benchLayerEl.addEventListener("dragstart", (e) => {
+        const el = e.target.closest(".sq-bench-slot[data-bench-idx]");
+        if (!el) return;
+        const bIdx = Number(el.dataset.benchIdx);
+        if (sqState.bench[bIdx]) e.dataTransfer.setData("text/plain", `bench:${bIdx}`);
+      });
+      benchLayerEl.addEventListener("contextmenu", (e) => {
+        const el = e.target.closest(".sq-bench-slot[data-bench-idx]");
+        if (!el) return;
+        const bIdx = Number(el.dataset.benchIdx);
+        if (!sqState.bench[bIdx]) return;
+        e.preventDefault();
+        sqState.bench[bIdx] = null;
+        if (sqState.selectedBench === bIdx) sqState.selectedBench = null;
+        renderSquadPitch();
+      });
+      benchLayerEl.addEventListener("click", (e) => {
+        const remBtn = e.target.closest(".sq-slot-remove");
+        if (remBtn) {
+          e.stopPropagation();
+          if (benchClickTimer) { clearTimeout(benchClickTimer); benchClickTimer = null; }
+          const bIdx = Number(remBtn.dataset.removeBench);
+          if (!Number.isNaN(bIdx)) {
+            sqState.bench[bIdx] = null;
+            if (sqState.selectedBench === bIdx) sqState.selectedBench = null;
+            renderSquadPitch();
+          }
+          return;
+        }
+        const el = e.target.closest(".sq-bench-slot[data-bench-idx]");
+        if (!el) return;
+        const bIdx = Number(el.dataset.benchIdx);
+        if (benchClickTimer) clearTimeout(benchClickTimer);
+        benchClickTimer = setTimeout(() => {
+          benchClickTimer = null;
+          if (sqState.selectedSlot !== null && sqState.selectedSlot !== undefined) {
+            const sIdx = sqState.selectedSlot;
+            const temp = sqState.bench[bIdx];
+            sqState.bench[bIdx] = sqState.slots[sIdx];
+            sqState.slots[sIdx] = temp;
+            sqState.selectedSlot = null;
+            sqState.selectedBench = null;
+          } else if (sqState.selectedBench === bIdx) {
+            sqState.selectedBench = null;
+          } else if (
+            sqState.selectedBench !== null &&
+            sqState.selectedBench !== undefined &&
+            sqState.selectedBench !== bIdx &&
+            sqState.bench[sqState.selectedBench]
+          ) {
+            const temp = sqState.bench[bIdx];
+            sqState.bench[bIdx] = sqState.bench[sqState.selectedBench];
+            sqState.bench[sqState.selectedBench] = temp;
+            sqState.selectedBench = null;
+          } else {
+            sqState.selectedBench = bIdx;
+          }
+          renderSquadPitch();
+        }, 210);
+      });
+      benchLayerEl.addEventListener("dblclick", (e) => {
+        const el = e.target.closest(".sq-bench-slot[data-bench-idx]");
+        if (!el) return;
+        e.stopPropagation();
+        if (benchClickTimer) { clearTimeout(benchClickTimer); benchClickTimer = null; }
+        const bIdx = Number(el.dataset.benchIdx);
+        if (sqState.bench[bIdx]) openSquadCardModal(sqState.bench[bIdx]);
+      });
+      benchLayerEl.addEventListener("dragover", (e) => {
+        if (e.target.closest(".sq-bench-slot[data-bench-idx]")) e.preventDefault();
+      });
+      benchLayerEl.addEventListener("drop", (e) => {
+        const el = e.target.closest(".sq-bench-slot[data-bench-idx]");
+        if (!el) return;
+        e.preventDefault();
+        const bIdx = Number(el.dataset.benchIdx);
+        const payload = e.dataTransfer.getData("text/plain");
+        if (payload && payload.startsWith("slot:")) {
+          const sIdx = Number(payload.slice(5));
+          if (!Number.isNaN(sIdx) && sqState.slots[sIdx]) {
+            const temp = sqState.bench[bIdx];
+            sqState.bench[bIdx] = sqState.slots[sIdx];
+            sqState.slots[sIdx] = temp;
+            sqState.selectedSlot = null;
+            sqState.selectedBench = null;
+            renderSquadPitch();
+          }
+          return;
+        }
+        if (payload && payload.startsWith("bench:")) {
+          const srcIdx = Number(payload.slice(6));
+          if (!Number.isNaN(srcIdx) && srcIdx !== bIdx && sqState.bench[srcIdx]) {
+            const temp = sqState.bench[bIdx];
+            sqState.bench[bIdx] = sqState.bench[srcIdx];
+            sqState.bench[srcIdx] = temp;
+            sqState.selectedBench = null;
+            renderSquadPitch();
+          }
+          return;
+        }
+        const found = allPlayers.find((x) => String(x.id) === String(payload));
+        if (found) {
+          sqState.bench[bIdx] = found;
+          sqState.selectedBench = null;
+          renderSquadPitch();
+        }
+      });
+    }
 
     document.getElementById("sqClearBtn").addEventListener("click", () => {
       sqState.slots.fill(null);
+      sqState.bench.fill(null);
       sqState.slotEquip = Array.from({ length: 11 }, () => ({ cle: "", leg: "", arm: "" }));
       sqState.selectedSlot = null;
+      sqState.selectedBench = null;
       renderSquadPitch();
+    });
+
+    document.getElementById("sqStatsToggleBtn")?.addEventListener("click", () => {
+      document.getElementById("sqStatsPopover")?.classList.toggle("hidden");
     });
 
     document.getElementById("sqMaxCost")?.addEventListener("input", (e) => {
@@ -4128,6 +4529,13 @@
 
     document.getElementById("sqAutoFillBtn")?.addEventListener("click", () => autoFillSquad(null));
     document.getElementById("sqAutoBestRareBtn")?.addEventListener("click", () => autoFillSquad("Rare"));
+    document.getElementById("sqAutoBestEliteBtn")?.addEventListener("click", () => autoFillSquad("Elite"));
+    document.getElementById("sqAutoBestEliteRareBtn")?.addEventListener("click", () => autoFillSquad(["Elite", "Rare"]));
+    document.getElementById("sqFlipAllBtn")?.addEventListener("click", (e) => {
+      sqState.flipped = !sqState.flipped;
+      document.getElementById("sqPitch")?.classList.toggle("is-flipped", sqState.flipped);
+      e.currentTarget.classList.toggle("active", sqState.flipped);
+    });
 
     document.getElementById("sqRemoveSlotBtn")?.addEventListener("click", () => {
       if (sqState.selectedSlot !== null && sqState.selectedSlot !== undefined) {
@@ -4214,7 +4622,7 @@
 
     const renderSquadPoolDebounced = debounce(renderSquadPool, 100);
     const updateSquadLevelRaf = rafSchedule(() => {
-      renderSquadPitch();
+      updateSquadStatsInPlace();
       renderSquadPool();
     });
 
@@ -4461,12 +4869,27 @@
           poolClickTimer = null;
           const found = allPlayers.find((x) => String(x.id) === String(pid));
           if (!found) return;
+          if (sqState.selectedBench !== null && sqState.selectedBench !== undefined) {
+            sqState.bench[sqState.selectedBench] = found;
+            sqState.selectedBench = null;
+            renderSquadPitch();
+            return;
+          }
           let targetIdx = sqState.selectedSlot;
           if (targetIdx === null || targetIdx === undefined) {
             const layout = FORMATIONS[sqState.formation];
             targetIdx = layout.findIndex((s, i) => !sqState.slots[i] && s.role === found.role);
+            if (targetIdx < 0) targetIdx = layout.findIndex((s, i) => !sqState.slots[i] && getAllowedRolesForSlot(s.role).includes(found.role));
             if (targetIdx < 0) targetIdx = sqState.slots.findIndex((x) => !x);
-            if (targetIdx < 0) targetIdx = 0;
+            if (targetIdx < 0) {
+              const emptyBenchIdx = sqState.bench.findIndex((x) => !x);
+              if (emptyBenchIdx >= 0) {
+                sqState.bench[emptyBenchIdx] = found;
+                renderSquadPitch();
+                return;
+              }
+              targetIdx = 0;
+            }
           }
           sqState.slots[targetIdx] = found;
           sqState.selectedSlot = null;
@@ -4940,6 +5363,224 @@
     layer.appendChild(win);
   }
 
+  const EMB_STAR_GRADES = ["Normal", "Special", "Rare", "Elite", "Master"];
+  const EMB_STAR_LABELS = ["Normal", "Özel", "Ender", "Uzman", "Süper"];
+
+  function renderEmblemCardFrontHtml(emb, embState) {
+    const stars = Math.max(1, Math.min(5, Number(embState.stars) || 5));
+    const grade = EMB_STAR_GRADES[stars - 1] || "Master";
+    const gradeLabel = EMB_STAR_LABELS[stars - 1] || "Süper";
+    const yrTxt = embState.year === 0 ? "ALL" : String(embState.year);
+    const tName = teamLabel(embState.team);
+    const bonus = emb ? sumEmblemEffects(emb, stars) : (embState.bonus || {});
+    const urls = getEmblemCardWebpUrls(embState.team, embState.year, stars);
+    const embIcon = (window.EMBLEM_ICONS || {})[embState.team];
+    const statItems = [
+      { label: "OFA", key: "ATT" },
+      { label: "DEF", key: "DEF" },
+      { label: "GÜÇ", key: "POW" },
+      { label: "HIZ", key: "SPD" },
+      { label: "TEK", key: "TEC" },
+      { label: "ZHN", key: "MEN" }
+    ];
+    const barsHtml = statItems.map((st) => {
+      const val = bonus[st.key] || 0;
+      const pct = Math.min(100, Math.max(0, (val / 30) * 100));
+      const valCls = val >= 25 ? "stat-s" : val >= 15 ? "stat-a" : val >= 10 ? "stat-b" : val > 0 ? "stat-c" : "stat-d";
+      return `
+        <div class="rc-stat-row">
+          <span class="rc-stat-lbl">${st.label}</span>
+          <div class="rc-bar-track"><div class="rc-bar-fill" style="width:${pct.toFixed(2)}%;"></div></div>
+          <span class="rc-stat-val ${valCls}">${val}</span>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="revival-card rc-grade-${grade} emb-float-front ${urls.length ? "rc-img-loading" : "rc-img-fallback"}">
+        <div class="rc-inner-frame" aria-hidden="true"></div>
+        ${urls.length ? `<img class="rc-official-card-img" data-emb-urls="${escHtml(JSON.stringify(urls))}" data-emb-try="0" src="${urls[0]}" alt="${yrTxt} ${tName}" width="250" height="364" loading="eager" decoding="async" referrerpolicy="no-referrer" onload="const c=this.closest('.revival-card');if(c){c.classList.remove('rc-img-loading');c.classList.add('rc-img-loaded');}" onerror="const list=JSON.parse(this.dataset.embUrls||'[]');let i=Number(this.dataset.embTry||0)+1;if(i<list.length){this.dataset.embTry=String(i);this.src=list[i];}else{const c=this.closest('.revival-card');if(c){c.classList.remove('rc-img-loading');c.classList.add('rc-img-fallback');}this.remove();}" />` : ""}
+        <div class="rc-fx-layer" aria-hidden="true"></div>
+        <div class="rc-glare" aria-hidden="true"></div>
+        <div class="rc-hero">
+          <div class="rc-top-grade">${gradeLabel}</div>
+          <div class="rc-pos-block"><span class="rc-pos-code">EM</span><span class="rc-pos-sub">${yrTxt}</span></div>
+          <div class="rc-portrait-wrap">
+            ${embIcon ? `<img class="rc-portrait-img" src="assets/emblems/${embIcon}" alt="${tName}" />` : ""}
+          </div>
+        </div>
+        <div class="rc-name-strip">
+          <div class="rc-player-title">${tName}</div>
+          <div class="rc-player-club">${yrTxt} · ${stars}★</div>
+        </div>
+        <div class="rc-stats-panel">${barsHtml}</div>
+      </div>
+    `;
+  }
+
+  function renderEmblemCardBackHtml(emb, embState) {
+    const stars = Math.max(1, Math.min(5, Number(embState.stars) || 5));
+    const gradeLabel = EMB_STAR_LABELS[stars - 1] || "Süper";
+    const yrTxt = embState.year === 0 ? "ALL" : String(embState.year);
+    const tName = teamLabel(embState.team);
+    const embIcon = (window.EMBLEM_ICONS || {})[embState.team];
+    const cumRows = [1, 2, 3, 4, 5].map((s) => {
+      const tot = emb ? sumEmblemEffects(emb, s) : (s === stars ? (embState.bonus || {}) : {});
+      const starsHtml = Array.from({ length: 5 }, (_, i) => `<span class="${i < s ? "on" : ""}">★</span>`).join("");
+      const vals = [tot.ATT || 0, tot.DEF || 0, tot.POW || 0, tot.SPD || 0, tot.TEC || 0, tot.MEN || 0];
+      return `
+        <tr class="${s > stars ? "is-dim" : ""}${s === stars ? " is-active" : ""}">
+          <td class="emb-back-stars">${starsHtml}</td>
+          ${vals.map((v) => `<td class="${v > 0 ? "is-pos" : ""}">${v}</td>`).join("")}
+        </tr>
+      `;
+    }).join("");
+    const activeTot = emb ? sumEmblemEffects(emb, stars) : (embState.bonus || {});
+    const sumAll = (activeTot.ATT || 0) + (activeTot.DEF || 0) + (activeTot.POW || 0) + (activeTot.SPD || 0) + (activeTot.TEC || 0) + (activeTot.MEN || 0);
+    const staffEntries = emb && emb.staff
+      ? Object.entries(emb.staff).map(([k, v]) => `${MAIN_LABELS[k] || k} +${v}`).join(" · ")
+      : "";
+
+    return `
+      <div class="goley-card-popup emb-card-back">
+        <div class="emb-back-head">
+          ${embIcon ? `<img src="assets/emblems/${embIcon}" alt="${tName}" class="emb-back-crest" />` : ""}
+          <div class="emb-back-title-wrap">
+            <div class="emb-back-title">${yrTxt} ${tName}</div>
+            <div class="emb-back-sub">${embState.league || (emb && emb.league) || ""} · ${stars}★ ${gradeLabel}</div>
+          </div>
+        </div>
+        <div class="emb-back-section-lbl">Seviyeler</div>
+        <table class="emb-back-table">
+          <thead>
+            <tr>
+              <th>Takım</th>
+              <th>OFA</th>
+              <th>DEF</th>
+              <th>GÜÇ</th>
+              <th>HIZ</th>
+              <th>TEK</th>
+              <th>ZHN</th>
+            </tr>
+          </thead>
+          <tbody>${cumRows}</tbody>
+        </table>
+        <div class="emb-back-foot">
+          <span>${staffEntries ? `Ekip: <b>${staffEntries}</b>` : "Takım Ruhu Bonusu"}</span>
+          <strong>Toplam +${sumAll}</strong>
+        </div>
+      </div>
+    `;
+  }
+
+  function openEmblemCardModal(embState) {
+    const layer = document.getElementById("floatingCardsLayer");
+    if (!layer || !embState) return;
+    const emb = EMBLEMS.find((e) => e.team === embState.team && Number(e.year) === Number(embState.year)) || null;
+    const stars = Math.max(1, Math.min(5, Number(embState.stars) || 5));
+    const grade = EMB_STAR_GRADES[stars - 1] || "Master";
+
+    floatingCardTopZ += 2;
+    const win = document.createElement("div");
+    win.className = "floating-card-window";
+    win.dataset.grade = grade;
+    win.style.zIndex = String(floatingCardTopZ);
+
+    const posX = Math.max(8, Math.round((window.innerWidth - 288) / 2));
+    const posY = Math.max(72, Math.round((window.innerHeight - 510) / 2) - 24);
+    const applyPos = (x, y) => {
+      win._posX = x;
+      win._posY = y;
+      win.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    };
+    applyPos(posX, posY);
+
+    win.innerHTML = `
+      <div class="flip-card-scene" title="Sürükle: Taşı • Tıkla: Arkasını Çevir">
+        <div class="flip-card-inner">
+          <div class="flip-card-face flip-card-front">${renderEmblemCardFrontHtml(emb, embState)}</div>
+          <div class="flip-card-face flip-card-back">${renderEmblemCardBackHtml(emb, embState)}</div>
+        </div>
+      </div>
+      <div class="floating-card-actions">
+        <button class="btn-card-flip">Dön</button>
+        <button class="btn-card-close">Kapat</button>
+      </div>
+    `;
+
+    const scene = win.querySelector(".flip-card-scene");
+    const inner = win.querySelector(".flip-card-inner");
+    const flipBtn = win.querySelector(".btn-card-flip");
+    const closeBtn = win.querySelector(".btn-card-close");
+
+    const bringToFront = () => {
+      floatingCardTopZ += 2;
+      win.style.zIndex = String(floatingCardTopZ);
+    };
+    const toggleFlip = () => {
+      bringToFront();
+      inner.classList.toggle("is-flipped");
+    };
+    flipBtn.addEventListener("click", toggleFlip);
+    closeBtn.addEventListener("click", () => {
+      document.body.classList.remove("dragging-floating-card");
+      window.__rvlPauseBg = false;
+      win.remove();
+    });
+    win.addEventListener("pointerdown", bringToFront);
+
+    let dragging = false, moved = false, startX = 0, startY = 0, origX = 0, origY = 0, curX = 0, curY = 0, maxX = 0, maxY = 0, rafId = 0;
+    attachCard3DTilt(scene, () => dragging);
+
+    scene.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      bringToFront();
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      origX = win._posX || 0;
+      origY = win._posY || 0;
+      curX = origX;
+      curY = origY;
+      maxX = Math.max(8, window.innerWidth - win.offsetWidth - 8);
+      maxY = Math.max(8, window.innerHeight - win.offsetHeight - 8);
+      win.classList.add("is-dragging");
+      document.body.classList.add("dragging-floating-card");
+      window.__rvlPauseBg = true;
+      scene.setPointerCapture(e.pointerId);
+    });
+    scene.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+      curX = Math.min(maxX, Math.max(8, origX + dx));
+      curY = Math.min(maxY, Math.max(8, origY + dy));
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        if (dragging) applyPos(curX, curY);
+      });
+    });
+    const finishDrag = (e, cancelled) => {
+      if (!dragging) return;
+      dragging = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      win.classList.remove("is-dragging");
+      document.body.classList.remove("dragging-floating-card");
+      window.__rvlPauseBg = false;
+      try { scene.releasePointerCapture(e.pointerId); } catch {}
+      if (cancelled) { applyPos(origX, origY); return; }
+      if (!moved) { toggleFlip(); return; }
+      applyPos(curX, curY);
+    };
+    scene.addEventListener("pointerup", (e) => finishDrag(e, false));
+    scene.addEventListener("pointercancel", (e) => finishDrag(e, true));
+
+    layer.appendChild(win);
+  }
+
   function initSquadCardModal() {
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
@@ -4974,6 +5615,96 @@
     renderSquadPool();
   }
 
+  function renderMiniGoleyCard(p, eff, opts = {}) {
+    const embIcon = (window.EMBLEM_ICONS || {})[p.team];
+    const yrShort = String(p.year).slice(-2);
+    const crestHtml = embIcon
+      ? `<img src="assets/emblems/${embIcon}" alt="${p.team}" class="sq-gcard-crest" loading="lazy" decoding="async" />`
+      : `<span class="sq-gcard-crest-txt">${p.team}</span>`;
+    const eqBadge = opts.eqCount > 0 ? `<span class="sq-slot-eq-badge" title="${opts.eqCount} Ekipman Takılı">🛡️${opts.eqCount}</span>` : "";
+    const topTag = opts.isBench
+      ? ""
+      : `<div class="sq-card-top-tag"><span>${opts.slotLabel || ""}</span></div>`;
+    const effectiveLvl = Math.min(sqState.level || 0, getMaxLevelForGrade(p.grade));
+    const lvBadge = effectiveLvl > 0 ? `<span class="sq-gcard-lv">Lv.${effectiveLvl}</span>` : "";
+    const statsOverlay = `
+      <div class="sq-gcard-stats-overlay">
+        <span><b>OFA</b><i class="${getStatClass(eff.ofa)}">${eff.ofa}</i></span>
+        <span><b>HIZ</b><i class="${getStatClass(eff.hiz)}">${eff.hiz}</i></span>
+        <span><b>DEF</b><i class="${getStatClass(eff.def)}">${eff.def}</i></span>
+        <span><b>TEK</b><i class="${getStatClass(eff.tek)}">${eff.tek}</i></span>
+        <span><b>GÜÇ</b><i class="${getStatClass(eff.guc)}">${eff.guc}</i></span>
+        <span><b>ZHN</b><i class="${getStatClass(eff.zhn)}">${eff.zhn}</i></span>
+      </div>
+    `;
+    const webpHtml = p.id
+      ? `<img class="sq-gcard-webp" src="https://assets.playrevival.co/tracker/v1/card/${p.id}.webp" alt="${p.name}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';" />`
+      : "";
+    const frontFaceHtml = `
+      ${lvBadge}
+      ${webpHtml}
+      <div class="sq-gcard-fallback" ${p.id ? 'style="display:none;"' : ""}>
+        <div class="sq-gcard-top">
+          <span class="sq-gcard-role">${formatRoleCode(p.role)}</span>
+          <span class="sq-gcard-pwr">${eff.pwr}</span>
+        </div>
+        <div class="sq-gcard-body">${crestHtml}</div>
+        <div class="sq-gcard-name">${yrShort} ${p.name}</div>
+      </div>
+      ${statsOverlay}
+    `;
+    if (opts.isBench) {
+      return `
+        ${topTag}
+        <div class="sq-gcard grade-${p.grade}">
+          <button type="button" class="sq-slot-remove" ${opts.removeAttr || ""} title="Oyuncuyu Çıkar">×</button>
+          ${eqBadge}
+          ${frontFaceHtml}
+        </div>
+      `;
+    }
+    const backFaceHtml = `
+      <div class="sq-gcard-face sq-gcard-back">
+        <div class="sq-gcard-back-scale">${renderGoleyCardHtml(p, eff, sqState.level)}</div>
+      </div>
+    `;
+    return `
+      ${topTag}
+      <div class="sq-gcard grade-${p.grade}">
+        <button type="button" class="sq-slot-remove" ${opts.removeAttr || ""} title="Oyuncuyu Çıkar">×</button>
+        ${eqBadge}
+        <div class="sq-gcard-inner">
+          <div class="sq-gcard-face sq-gcard-front">${frontFaceHtml}</div>
+          ${backFaceHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  function focusPoolForSlotRole(role) {
+    const allowed = role ? getAllowedRolesForSlot(role) : [];
+    sqState.roles.clear();
+    for (const r of allowed) sqState.roles.add(r);
+    const pillsWrap = document.getElementById("sqRolePills");
+    if (pillsWrap) {
+      pillsWrap.querySelectorAll(".pill").forEach((pill) => {
+        pill.classList.toggle("active", allowed.includes(pill.dataset.sqRole));
+      });
+    }
+    renderSquadPool();
+    const poolEl = document.querySelector("#view-squad .squad-pool");
+    if (poolEl) {
+      poolEl.classList.remove("sq-pool-pulse");
+      void poolEl.offsetWidth;
+      poolEl.classList.add("sq-pool-pulse");
+      if (window.innerWidth <= 1240) {
+        poolEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+    const searchEl = document.getElementById("sqSearch");
+    if (searchEl) searchEl.focus({ preventScroll: true });
+  }
+
   function renderSquadPitch() {
     const layer = document.getElementById("sqSlotsLayer");
     if (!layer) return;
@@ -4982,22 +5713,20 @@
     let totalCost = 0;
     let totalPwr = 0;
     let filledCount = 0;
+    let spiritMatchCount = 0;
     const sumMain = { ofa: 0, def: 0, guc: 0, hiz: 0, tek: 0, zhn: 0 };
     const weatherCounts = { Sunny: 0, Rainy: 0, Snow: 0, Cloudy: 0 };
 
     layer.innerHTML = layout.map((slot, idx) => {
       const p = sqState.slots[idx];
-      let y = slot.y;
-      let x = slot.x;
-      if (idx > 0) {
-        y = Math.max(10, Math.min(78, y - sqState.vert * 3));
-        const dx = x - 50;
-        x = Math.max(10, Math.min(90, 50 + dx * (1 + sqState.horiz * 0.08)));
-      }
+      const clampedY = idx === 0 ? 90 : Math.max(16, Math.min(70, 8 + slot.y * 0.82));
+      const perspScale = 0.84 + (clampedY / 100) * 0.16;
+      const projX = 49 + (slot.x - 50) * perspScale;
 
       if (p) {
         filledCount++;
         totalCost += p.cost || 0;
+        if (state.emblem && getEmblemMode(p) !== "none") spiritMatchCount++;
         const eq = sqState.slotEquip[idx] || { cle: "", leg: "", arm: "" };
         const eff = getEffectiveStatsAtLevel(p, sqState.level, eq);
         totalPwr += eff.pwr;
@@ -5009,24 +5738,30 @@
         sumMain.zhn += eff.zhn;
         if (weatherCounts[p.weather] !== undefined) weatherCounts[p.weather]++;
         const eqCount = [eq.cle, eq.leg, eq.arm].filter(Boolean).length;
-        const eqBadge = eqCount > 0 ? `<span class="sq-slot-eq-badge" title="${eqCount} Ekipman Takılı">🛡️${eqCount}</span>` : "";
+        const cardHtml = renderMiniGoleyCard(p, eff, {
+          slotLabel: slot.label,
+          eqCount,
+          removeAttr: `data-remove-slot="${idx}"`,
+          isBench: false
+        });
         return `
-          <div class="sq-slot filled ${sqState.selectedSlot === idx ? "selected" : ""}" draggable="true" data-slot-idx="${idx}" style="top:${y}%;left:${x}%;" title="Sürükle: Taşı • Tek tık: Seç / Ekipman Tak • Çift tık: Kartı Gör • Sağ tık / ×: Çıkar">
-            <button type="button" class="sq-slot-remove" data-remove-slot="${idx}" title="Oyuncuyu Çıkar">×</button>
-            ${eqBadge}
-            <span class="sq-slot-role">${formatRoleCode(p.role)}</span>
-            <span class="sq-slot-name">${p.name}</span>
-            <span class="sq-slot-pwr">${eff.pwr} PWR</span>
+          <div class="sq-slot filled ${sqState.selectedSlot === idx ? "selected" : ""}" draggable="true" data-slot-idx="${idx}" style="top:${clampedY}%;left:${projX.toFixed(2)}%;" title="${p.name} — Sürükle: Taşı • Tek tık: Seç / Değiştir • Çift tık: Kartı Gör • Sağ tık / ×: Çıkar">
+            ${cardHtml}
           </div>
         `;
       }
       return `
-        <div class="sq-slot ${sqState.selectedSlot === idx ? "selected" : ""}" data-slot-idx="${idx}" style="top:${y}%;left:${x}%;">
-          <span style="font-size:1rem;line-height:1;">+</span>
+        <div class="sq-slot ${sqState.selectedSlot === idx ? "selected" : ""}" data-slot-idx="${idx}" style="top:${clampedY}%;left:${projX.toFixed(2)}%;">
+          <span class="sq-slot-plus">+</span>
           <span class="sq-slot-role">${slot.label}</span>
         </div>
       `;
     }).join("");
+
+    const spiritCurEl = document.getElementById("sqSpiritCurrent");
+    const spiritNextEl = document.getElementById("sqSpiritNext");
+    if (spiritCurEl) spiritCurEl.textContent = String(spiritMatchCount);
+    if (spiritNextEl) spiritNextEl.textContent = state.emblem && spiritMatchCount < 11 ? String(11 - spiritMatchCount) : "-";
 
     const costEl = document.getElementById("sqTotalCost");
     costEl.textContent = String(totalCost);
@@ -5060,92 +5795,110 @@
     }
 
     syncSlotEquipPanel();
+    renderSquadBench();
     saveActiveSquad();
+  }
 
-    layer.querySelectorAll(".sq-slot").forEach((el) => {
-      const idx = Number(el.dataset.slotIdx);
-      let slotClickTimer = null;
-      if (sqState.slots[idx]) {
-        el.addEventListener("dragstart", (e) => {
-          e.dataTransfer.setData("text/plain", `slot:${idx}`);
-        });
-        el.addEventListener("contextmenu", (e) => {
-          e.preventDefault();
-          sqState.slots[idx] = null;
-          sqState.slotEquip[idx] = { cle: "", leg: "", arm: "" };
-          if (sqState.selectedSlot === idx) sqState.selectedSlot = null;
-          renderSquadPitch();
-        });
+  function updateCardStatsDOM(cardContainer, p, eff) {
+    if (!cardContainer || !p) return;
+    const effectiveLvl = Math.min(sqState.level || 0, getMaxLevelForGrade(p.grade));
+    const cardEl = cardContainer.querySelector(".sq-gcard");
+    if (cardEl) {
+      const frontHost = cardEl.querySelector(".sq-gcard-front") || cardEl;
+      let lvEl = frontHost.querySelector(".sq-gcard-lv");
+      if (effectiveLvl > 0) {
+        if (!lvEl) {
+          lvEl = document.createElement("span");
+          lvEl.className = "sq-gcard-lv";
+          frontHost.appendChild(lvEl);
+        }
+        lvEl.textContent = `Lv.${effectiveLvl}`;
+      } else if (lvEl) {
+        lvEl.remove();
       }
-      const remBtn = el.querySelector(".sq-slot-remove");
-      if (remBtn) {
-        remBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          if (slotClickTimer) { clearTimeout(slotClickTimer); slotClickTimer = null; }
-          sqState.slots[idx] = null;
-          sqState.slotEquip[idx] = { cle: "", leg: "", arm: "" };
-          if (sqState.selectedSlot === idx) sqState.selectedSlot = null;
-          renderSquadPitch();
-        });
+      const statVals = [eff.ofa, eff.hiz, eff.def, eff.tek, eff.guc, eff.zhn];
+      const valEls = cardEl.querySelectorAll(".sq-gcard-stats-overlay i");
+      for (let i = 0; i < valEls.length && i < statVals.length; i++) {
+        valEls[i].textContent = String(statVals[i]);
+        valEls[i].className = getStatClass(statVals[i]);
       }
-      el.addEventListener("click", () => {
-        if (slotClickTimer) clearTimeout(slotClickTimer);
-        slotClickTimer = setTimeout(() => {
-          slotClickTimer = null;
-          if (sqState.selectedSlot === idx) {
-            sqState.selectedSlot = null;
-          } else if (
-            sqState.selectedSlot !== null &&
-            sqState.selectedSlot !== undefined &&
-            sqState.selectedSlot !== idx &&
-            sqState.slots[sqState.selectedSlot]
-          ) {
-            const temp = sqState.slots[idx];
-            sqState.slots[idx] = sqState.slots[sqState.selectedSlot];
-            sqState.slots[sqState.selectedSlot] = temp;
-            const tempEq = sqState.slotEquip[idx];
-            sqState.slotEquip[idx] = sqState.slotEquip[sqState.selectedSlot];
-            sqState.slotEquip[sqState.selectedSlot] = tempEq;
-            sqState.selectedSlot = null;
-          } else {
-            sqState.selectedSlot = idx;
-          }
-          renderSquadPitch();
-        }, 210);
-      });
-      el.addEventListener("dblclick", (e) => {
-        e.stopPropagation();
-        if (slotClickTimer) {
-          clearTimeout(slotClickTimer);
-          slotClickTimer = null;
-        }
-        if (sqState.slots[idx]) {
-          openSquadCardModal(sqState.slots[idx], sqState.slotEquip[idx]);
-        }
-      });
-      el.addEventListener("dragover", (e) => e.preventDefault());
-      el.addEventListener("drop", (e) => {
-        e.preventDefault();
-        const payload = e.dataTransfer.getData("text/plain");
-        if (payload && payload.startsWith("slot:")) {
-          const srcIdx = Number(payload.slice(5));
-          if (!Number.isNaN(srcIdx) && srcIdx !== idx && sqState.slots[srcIdx]) {
-            const temp = sqState.slots[idx];
-            sqState.slots[idx] = sqState.slots[srcIdx];
-            sqState.slots[srcIdx] = temp;
-            sqState.selectedSlot = null;
-            renderSquadPitch();
-          }
-          return;
-        }
-        const found = allPlayers.find((x) => String(x.id) === String(payload));
-        if (found) {
-          sqState.slots[idx] = found;
-          sqState.selectedSlot = null;
-          renderSquadPitch();
-        }
-      });
-    });
+      const backScale = cardEl.querySelector(".sq-gcard-back-scale");
+      if (backScale) backScale.innerHTML = renderGoleyCardHtml(p, eff, sqState.level);
+    }
+  }
+
+  function updateSquadStatsInPlace() {
+    const layer = document.getElementById("sqSlotsLayer");
+    if (!layer) return;
+    let totalPwr = 0;
+    let filledCount = 0;
+    const sumMain = { ofa: 0, def: 0, guc: 0, hiz: 0, tek: 0, zhn: 0 };
+
+    for (let idx = 0; idx < 11; idx++) {
+      const p = sqState.slots[idx];
+      if (!p) continue;
+      filledCount++;
+      const eq = sqState.slotEquip[idx] || { cle: "", leg: "", arm: "" };
+      const eff = getEffectiveStatsAtLevel(p, sqState.level, eq);
+      totalPwr += eff.pwr;
+      sumMain.ofa += eff.ofa;
+      sumMain.def += eff.def;
+      sumMain.guc += eff.guc;
+      sumMain.hiz += eff.hiz;
+      sumMain.tek += eff.tek;
+      sumMain.zhn += eff.zhn;
+      updateCardStatsDOM(layer.querySelector(`.sq-slot[data-slot-idx="${idx}"]`), p, eff);
+    }
+
+    const benchLayer = document.getElementById("sqBenchLayer");
+    if (benchLayer) {
+      for (let bIdx = 0; bIdx < 12; bIdx++) {
+        const bp = sqState.bench[bIdx];
+        if (!bp) continue;
+        updateCardStatsDOM(benchLayer.querySelector(`.sq-bench-slot[data-bench-idx="${bIdx}"]`), bp, getEffectiveStatsAtLevel(bp, sqState.level));
+      }
+    }
+
+    const avgPwrEl = document.getElementById("sqAvgPwr");
+    if (avgPwrEl) avgPwrEl.textContent = filledCount > 0 ? String(Math.round(totalPwr / filledCount)) : "0";
+    const totalPwrEl = document.getElementById("sqTotalPwr");
+    if (totalPwrEl) totalPwrEl.textContent = String(totalPwr);
+
+    const avgStatsEl = document.getElementById("sqAvgStats");
+    if (avgStatsEl) {
+      const d = filledCount || 1;
+      avgStatsEl.innerHTML = filledCount > 0 ? `
+        <span>OFA <b>${Math.round(sumMain.ofa / d)}</b></span>
+        <span>DEF <b>${Math.round(sumMain.def / d)}</b></span>
+        <span>GÜÇ <b>${Math.round(sumMain.guc / d)}</b></span>
+        <span>HIZ <b>${Math.round(sumMain.hiz / d)}</b></span>
+        <span>TEK <b>${Math.round(sumMain.tek / d)}</b></span>
+        <span>ZHN <b>${Math.round(sumMain.zhn / d)}</b></span>
+      ` : "";
+    }
+    saveActiveSquad();
+  }
+
+  function renderSquadBench() {
+    const benchLayer = document.getElementById("sqBenchLayer");
+    const countEl = document.getElementById("sqBenchCount");
+    if (!benchLayer) return;
+
+    const filledBench = sqState.bench.filter(Boolean).length;
+    if (countEl) countEl.textContent = `${filledBench}/12`;
+
+    benchLayer.innerHTML = sqState.bench.map((p, bIdx) => {
+      const isSel = sqState.selectedBench === bIdx;
+      if (p) {
+        const eff = getEffectiveStatsAtLevel(p, sqState.level);
+        const cardHtml = renderMiniGoleyCard(p, eff, {
+          removeAttr: `data-remove-bench="${bIdx}"`,
+          isBench: true
+        });
+        return `<div class="sq-bench-slot filled ${isSel ? "selected" : ""}" draggable="true" data-bench-idx="${bIdx}" title="${p.name} — Tıkla: Sahayla Değiştir • Çift tık: Kartı Gör • Sağ tık / ×: Çıkar">${cardHtml}</div>`;
+      }
+      return `<div class="sq-bench-slot empty ${isSel ? "selected" : ""}" data-bench-idx="${bIdx}" title="Yedek Slot ${bIdx + 1}"></div>`;
+    }).join("");
   }
 
   function getEffectiveStatsAtLevel(p, lvl, equipIds = null) {
@@ -5269,7 +6022,7 @@
         <tr class="player-row sq-pool-row" draggable="true" data-pool-pid="${p.id}" title="${p.name} (${p.goleyTeam}) — Tıkla: Kadroya Ekle · Çift tık: Kartı Gör · Sürükle: Sahaya Bırak">
           <td class="cell-center"><span class="pos-badge ${posClass}">${p.role}</span></td>
           <td class="sq-col-name"><span class="player-name-text">${p.name}</span></td>
-          <td class="sq-col-team"><div class="tbl-team-wrap">${teamIconHtml}<span class="team-main">${p.goleyTeam}</span></div></td>
+          <td class="cell-center sq-col-team" title="${p.goleyTeam}">${teamIconHtml || `<span class="team-main">${p.team}</span>`}</td>
           <td class="cell-center"><span class="year-text">${p.year}</span></td>
           <td class="cell-center"><span class="grade-badge grade-${p.grade}">${gradeLabel}</span></td>
           <td class="stat-cell ${getStatClass(eff.ofa)}">${eff.ofa}</td>
@@ -5278,7 +6031,6 @@
           <td class="stat-cell ${getStatClass(eff.hiz)}">${eff.hiz}</td>
           <td class="stat-cell ${getStatClass(eff.tek)}">${eff.tek}</td>
           <td class="stat-cell ${getStatClass(eff.zhn)}">${eff.zhn}</td>
-          <td class="cell-center"><span class="pwr-pill ${getPwrClass(eff.pwr)}">${eff.pwr}</span></td>
         </tr>
       `;
     }).join("");
@@ -5289,7 +6041,7 @@
           <tr>
             <th class="cell-center" data-sq-sort="role">MEVKİ${sqSortArrow("role")}</th>
             <th data-sq-sort="name">OYUNCU${sqSortArrow("name")}</th>
-            <th data-sq-sort="team">TAKIM${sqSortArrow("team")}</th>
+            <th class="cell-center" data-sq-sort="team" title="Takım">TKM${sqSortArrow("team")}</th>
             <th class="cell-center" data-sq-sort="year">YIL${sqSortArrow("year")}</th>
             <th class="cell-center" data-sq-sort="grade">SEVİYE${sqSortArrow("grade")}</th>
             <th class="cell-center" data-sq-sort="ofa">OFA${sqSortArrow("ofa")}</th>
@@ -5298,7 +6050,6 @@
             <th class="cell-center" data-sq-sort="hiz">HIZ${sqSortArrow("hiz")}</th>
             <th class="cell-center" data-sq-sort="tek">TEK${sqSortArrow("tek")}</th>
             <th class="cell-center" data-sq-sort="zhn">ZHN${sqSortArrow("zhn")}</th>
-            <th class="cell-center" data-sq-sort="pwr">PWR${sqSortArrow("pwr")}</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
