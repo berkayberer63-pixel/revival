@@ -6195,7 +6195,7 @@
       if (Array.isArray(preloaded) && preloaded.length > 0) {
         allPlayers = preloaded;
       } else {
-        const res = await fetch("players.json");
+        const res = await fetch("players.json?v=20261229t");
         allPlayers = await res.json();
       }
       hydratePlayerTeams(allPlayers);
