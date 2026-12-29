@@ -2434,13 +2434,22 @@ body.theme-dark .rvl-star-segmented {
     transition: opacity 0.16s ease, max-width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  .navbar .brand {
+    min-height: 34px;
+  }
+
+  .navbar .nav-link {
+    min-height: 40px;
+  }
+
+  .navbar .color-mode-btn {
+    min-height: 38px;
+  }
+
   .navbar .nav-links::before,
   .navbar .nav-right,
   .navbar .sidebar-legal {
-    max-height: 80px;
-    overflow: hidden;
-    opacity: 1;
-    transition: opacity 0.16s ease, max-height 0.22s ease, padding 0.22s ease, margin 0.22s ease, border-color 0.22s ease;
+    transition: opacity 0.16s ease;
   }
 
   body:not([data-page="home"]) {
@@ -2472,9 +2481,6 @@ body.theme-dark .rvl-star-segmented {
 
   body:not([data-page="home"]) .navbar:not(:hover):not(:has(:focus-visible)) .nav-links::before {
     opacity: 0;
-    max-height: 0;
-    padding-top: 0;
-    padding-bottom: 0;
   }
 
   body:not([data-page="home"]) .navbar:not(:hover):not(:has(:focus-visible)) .nav-link {
@@ -2490,11 +2496,6 @@ body.theme-dark .rvl-star-segmented {
   body:not([data-page="home"]) .navbar:not(:hover):not(:has(:focus-visible)) .nav-right,
   body:not([data-page="home"]) .navbar:not(:hover):not(:has(:focus-visible)) .sidebar-legal {
     opacity: 0;
-    max-height: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    margin: 0;
-    border-top-color: transparent;
     pointer-events: none;
   }
 
